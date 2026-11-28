@@ -143,7 +143,7 @@ export async function startHttpServer(
 			allowedHosts: options.allowedHosts ?? [],
 			allowedOrigins: options.allowedOrigins ?? [],
 			allowUnrestrictedPaths: options.allowUnrestrictedPaths === true,
-			toolset: options.toolset ?? "classic",
+			toolset: options.toolset ?? "compact",
 		},
 		process.env,
 		expandHome,

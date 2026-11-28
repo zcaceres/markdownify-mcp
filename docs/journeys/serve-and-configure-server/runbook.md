@@ -33,4 +33,4 @@ bun run harness docker
 bash scripts/docker-smoke-test.sh
 ```
 
-Expect `tools/list` to return all 11 stable tools (`D3`), `pdf-to-markdown` on `/data/test.pdf` to succeed (`Test PDF content`), `/etc/passwd` to be refused by `MD_ALLOWED_PATHS=/data` (`I2`), and `docx-to-markdown` on `/data/test.docx` (real binary OOXML fixture per `D42`) to fail with the `D22` slim-Docker `markitdown[all]` hint. [SC-9]
+Expect `tools/list` to return the 4 default `compact` tools (`D51`), `convert-local-file` on `/data/test.pdf` to succeed (`Test PDF content`), `/etc/passwd` to be refused by `MD_ALLOWED_PATHS=/data` (`I2`), and `convert-local-file` on `/data/test.docx` (real binary OOXML fixture per `D42`) to fail with the `D22` slim-Docker `markitdown[all]` hint. [SC-9]

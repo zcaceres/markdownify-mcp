@@ -348,9 +348,9 @@ bun run build</code></pre>
 						<li>
 							<span class="rule-marker">02</span>
 							<span>
-								<strong>Legacy tool names:</strong> Pass <code>--toolset=classic</code> in
+								<strong>Classic toolset:</strong> Pass <code>--toolset=classic</code> in
 								<code>args</code> (or <code>MCP_TOOLSET=classic</code> in <code>env</code>) if an
-								existing prompt expects the format-specific v1 tool names.
+								existing v1 prompt expects the classic format-specific tool names.
 							</span>
 						</li>
 						<li>
@@ -419,16 +419,16 @@ bun run build</code></pre>
 							<div class="spec-row">
 								<span class="spec-key">convert-git-repo</span>
 								<span class="spec-desc">
-									Flatten a public Git repository (<code>http(s)</code> URL or
-									<code>owner/repo</code> shorthand) into a Markdown snapshot via Repomix, with
-									optional <code>branch</code> and <code>compress</code>.
+									Convert a public Git repository (<code>http(s)</code> URL or
+									<code>owner/repo</code> shorthand) into a single Markdown document via Repomix,
+									with optional <code>branch</code> and <code>compress</code>.
 								</span>
 								<span class="spec-tag">open-world</span>
 							</div>
 							<div class="spec-row">
 								<span class="spec-key">get-markdown-file</span>
 								<span class="spec-desc">
-									Read an existing local <code>.md</code> or <code>.markdown</code> file verbatim
+									Retrieve an existing local <code>.md</code> or <code>.markdown</code> file verbatim
 									alongside its resolved <code>realpath</code>.
 								</span>
 								<span class="spec-tag">local-fs</span>
@@ -516,7 +516,7 @@ bun run build</code></pre>
 					</div>
 
 					<p class="mono-footnote">
-						Need the legacy format-specific tools? Pass --toolset=classic or set
+						Need the classic format-specific tools? Pass --toolset=classic or set
 						MCP_TOOLSET=classic. Successful calls return full untruncated Markdown in both
 						<code>content</code> and <code>structuredContent</code> (omitted when
 						<code>isError: true</code>).
@@ -784,7 +784,7 @@ bun run build</code></pre>
 								<strong>Compact toolset is now the default:</strong> Update prompts to call
 								<code>convert-web-url</code>, <code>convert-local-file</code>,
 								<code>convert-git-repo</code>, and <code>get-markdown-file</code>, or opt back into
-								the legacy names with <code>--toolset=classic</code> /
+								the classic tool names with <code>--toolset=classic</code> /
 								<code>MCP_TOOLSET=classic</code>.
 							</span>
 						</li>

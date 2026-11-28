@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import http from "node:http";
 import type { Tool } from "@modelcontextprotocol/server";
 import {
@@ -7,12 +7,14 @@ import {
 	isLoopbackHost,
 	isOriginHeaderAllowed,
 	parseCliArgs,
+	startHttpServer,
 } from "./http";
 import {
 	CLASSIC_OPEN_WORLD_BY_TOOL,
 	COMPACT_OPEN_WORLD_BY_TOOL,
 	toolContractAudit,
 } from "./mcp-contract/queries";
+import * as serverConfigQueries from "./server-config/queries";
 
 describe("parseCliArgs", () => {
 	test("defaults to stdio transport on 127.0.0.1:3000 with compact toolset", () => {
@@ -446,6 +448,39 @@ describe("Streamable HTTP server", () => {
 			if (savedOptOut === undefined)
 				delete process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 			else process.env.MCP_ALLOW_UNRESTRICTED_PATHS = savedOptOut;
+		}
+	});
+
+	test("startHttpServer passes default compact toolset to startupDiagnostics when omitted (D51, SC-1, MC-7)", async () => {
+		const diagnosticsSpy = spyOn(serverConfigQueries, "startupDiagnostics");
+		const consoleErrorSpy = spyOn(console, "error").mockImplementation(
+			() => {},
+		);
+		const sigintBefore = new Set(process.listeners("SIGINT"));
+		const sigtermBefore = new Set(process.listeners("SIGTERM"));
+
+		try {
+			server = await startHttpServer({
+				host: "127.0.0.1",
+				port: 0,
+			});
+
+			expect(diagnosticsSpy).toHaveBeenCalledTimes(1);
+			const passedConfig = diagnosticsSpy.mock.calls[0]?.[0];
+			expect(passedConfig?.toolset).toBe("compact");
+		} finally {
+			for (const listener of process.listeners("SIGINT")) {
+				if (!sigintBefore.has(listener)) {
+					process.off("SIGINT", listener);
+				}
+			}
+			for (const listener of process.listeners("SIGTERM")) {
+				if (!sigtermBefore.has(listener)) {
+					process.off("SIGTERM", listener);
+				}
+			}
+			diagnosticsSpy.mockRestore();
+			consoleErrorSpy.mockRestore();
 		}
 	});
 });

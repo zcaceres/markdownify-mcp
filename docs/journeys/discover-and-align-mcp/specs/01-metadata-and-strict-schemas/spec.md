@@ -68,7 +68,7 @@ Per-tool strict argument schemas (all fields optional at schema parse so domain 
 ### Domain commands (`cli/commands/mcp-contract.ts`)
 
 - `mcp info` — prints `serverMetadata()`, `serverCacheHints()`, and a summary of `serverInstructions()` (`MC-1`, `MC-2`).
-- `mcp audit` — runs `toolContractAudit` on the exported `classic` Toolset and prints `ok: audited <n> tools (0 issues)` or `error: ...` listing each issue (`MC-3`, `MC-4`).
+- `mcp audit [compact|classic]` — runs `toolContractAudit` on the selected Toolset (defaulting to `compact`, or `classic` when specified) and prints `ok: audited <n> tools (0 issues)` or `error: ...` listing each issue (`MC-3`, `MC-4`, `D51`).
 - `mcp validate-args <tool> <json>` — parses `<json>` and runs `validateToolArguments(tool, parsed)`, printing `ok: <tool> <canonical-json>` or `error: <message>` (`MC-5`).
 
 ### World commands
