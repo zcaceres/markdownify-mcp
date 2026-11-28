@@ -5,6 +5,7 @@
 - Docs: https://markdownify.zach.dev/
 - Repository: https://github.com/zcaceres/markdownify-mcp
 - npm: https://www.npmjs.com/package/mcp-markdownify-server
+- Author: Zach Caceres — https://zach.dev · GitHub https://github.com/zcaceres · X https://x.com/zachcaceres
 - License: MIT
 
 ## Prerequisites
