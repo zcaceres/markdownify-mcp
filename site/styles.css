@@ -74,10 +74,10 @@ button:focus-visible {
 
 code {
 	font-family: var(--font-mono);
-	font-size: 0.9em;
+	font-size: 0.88em;
 	background-color: var(--color-surface);
 	border: 1px solid var(--color-border);
-	padding: 1px 5px;
+	padding: 0 4px;
 	color: var(--color-teal-dark);
 }
 
@@ -367,6 +367,7 @@ code {
 	flex-direction: column;
 	gap: 20px;
 	width: 100%;
+	min-width: 0;
 }
 
 /* Hero Section */
@@ -507,6 +508,7 @@ code {
 .hero-banner-frame {
 	flex-shrink: 0;
 	width: 420px;
+	max-width: 100%;
 	background-color: var(--color-teal);
 	border: 2px solid var(--color-ink);
 	box-shadow: 6px 6px 0 var(--color-teal);
@@ -516,6 +518,7 @@ code {
 .hero-banner-img {
 	display: block;
 	width: 100%;
+	height: auto;
 	aspect-ratio: 16 / 9;
 	object-fit: cover;
 }
@@ -576,6 +579,8 @@ code {
 	display: flex;
 	flex-direction: column;
 	width: 100%;
+	min-width: 0;
+	max-width: 100%;
 	border: 1.5px solid var(--color-ink);
 	box-shadow: 4px 4px 0 var(--color-border);
 	overflow: hidden;
@@ -740,7 +745,7 @@ code {
 }
 
 .spec-key-wide {
-	width: 245px;
+	width: 268px;
 }
 
 .spec-desc {
@@ -972,6 +977,8 @@ code {
 	font-size: 12px;
 	font-weight: 600;
 	color: var(--color-ink-muted);
+	background-color: rgba(255, 255, 255, 0.9);
+	padding: 2px 6px;
 	letter-spacing: 0.02em;
 	line-height: 16px;
 	white-space: nowrap;
@@ -989,6 +996,10 @@ code {
 		gap: 32px;
 	}
 
+	.hero-copy {
+		width: 100%;
+	}
+
 	.hero-banner-frame {
 		width: 100%;
 		max-width: 480px;
@@ -997,7 +1008,25 @@ code {
 
 @media (max-width: 900px) {
 	.topbar-inner {
-		padding: 0 18px;
+		padding: 0 16px;
+		gap: 12px;
+	}
+
+	.brand-group {
+		gap: 8px;
+	}
+
+	.brand-link {
+		gap: 8px;
+	}
+
+	.brand-title {
+		font-size: 18px;
+		line-height: 22px;
+	}
+
+	.topbar-nav {
+		gap: 10px;
 	}
 
 	.topbar-link {
@@ -1014,6 +1043,12 @@ code {
 
 	.menu-toggle {
 		display: inline-flex;
+		flex-shrink: 0;
+	}
+
+	.docset-shell {
+		display: block;
+		width: 100%;
 	}
 
 	.sidebar {
@@ -1021,13 +1056,17 @@ code {
 		top: var(--navbar-height);
 		left: 0;
 		z-index: 95;
+		visibility: hidden;
 		transform: translateX(-100%);
-		transition: transform 0.2s ease;
-		box-shadow: 4px 0 0 rgba(17, 22, 22, 0.14);
+		transition:
+			transform 0.2s ease,
+			visibility 0.2s ease;
 	}
 
 	.sidebar.is-open {
+		visibility: visible;
 		transform: translateX(0);
+		box-shadow: 4px 0 0 rgba(17, 22, 22, 0.14);
 	}
 
 	.sidebar-backdrop.is-open {
@@ -1039,13 +1078,15 @@ code {
 	}
 
 	.main-column {
-		padding: 36px 22px 128px;
+		width: 100%;
+		max-width: 100%;
+		padding: 32px 20px 128px;
 		gap: 44px;
 	}
 
 	.hero-title {
-		font-size: 36px;
-		line-height: 42px;
+		font-size: 32px;
+		line-height: 38px;
 	}
 
 	.callout-strip {
