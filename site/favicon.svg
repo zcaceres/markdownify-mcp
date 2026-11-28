@@ -1,0 +1,9 @@
+<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+	<title>Markdownify MCP</title>
+	<rect x="1" y="1" width="22" height="22" fill="#007A7A" stroke="#111616" stroke-width="2" />
+	<rect x="7" y="5" width="2" height="14" fill="#FFFFFF" />
+	<rect x="13" y="5" width="2" height="14" fill="#FFFFFF" />
+	<rect x="4" y="8" width="14" height="2" fill="#FFFFFF" />
+	<rect x="4" y="14" width="14" height="2" fill="#FFFFFF" />
+	<rect x="17" y="15" width="3" height="4" fill="#F5E960" />
+</svg>
