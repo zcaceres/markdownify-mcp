@@ -894,6 +894,13 @@ code {
 	color: var(--color-ink-muted);
 }
 
+.site-footer-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 18px;
+}
+
 .site-footer-link {
 	color: var(--color-teal);
 	font-weight: 600;
