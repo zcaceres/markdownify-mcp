@@ -38,12 +38,12 @@ bun run harness run scenarios/discover-and-align-mcp
 
    ```bash
    bun run harness e2e --all --category=static-web,hosted-binary,local-binary
-   bun run harness e2e --all --toolset=compact --category=static-web,hosted-binary,local-binary
+   bun run harness e2e --all --toolset=classic --category=static-web,hosted-binary,local-binary
    ```
 
-   Confirm all 6 Form Factors pass the cross-provider contract checks in both `classic` (11 tools) and `compact` (4 tools) Toolsets alongside conversion and HTTP guard checks.
+   Confirm all 6 Form Factors pass the cross-provider contract checks in both `compact` (4 tools, default) and `classic` (11 tools, opt-in) Toolsets alongside conversion and HTTP guard checks.
 
 3. **Optional real host spot-checks (manual):**
-   - **Claude Desktop / Claude Code:** register stdio server (default `classic` and `--toolset=compact`), inspect tool titles, descriptions, and read-only approval behavior.
+   - **Claude Desktop / Claude Code:** register stdio server (default `compact` and `--toolset=classic`), inspect tool titles, descriptions, and read-only approval behavior.
    - **Gemini CLI:** connect via stdio or HTTP and verify `tools/list` registers cleanly with zero `additionalProperties` schema warnings.
    - **OpenAI MCP Inspector / Responses API:** verify every tool passes the mandatory `readOnlyHint` + `destructiveHint` + `openWorldHint` check and `outputSchema` validation.

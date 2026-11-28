@@ -16,8 +16,8 @@ The designs and existing code behind this journey, from its design session (2026
 An **Operator** (including a coding agent) runs `bun run harness e2e` with optional Form Factor, category, case, or
 ad-hoc `--url`/`--file` filters (**D37, D38, D40, D45**). The harness validates `corpus/manifest.json`, provisions each
 selected **Form Factor** (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`;
-**D37, D43**), connects a real MCP SDK client (`StdioClientTransport` or `StreamableHTTPClientTransport`), checks all 11
-tools (**D3**) plus HTTP security guards (**D9, D33, I5**), executes real-internet and real-binary **Verification Cases**
+**D37, D43**), connects a real MCP SDK client (`StdioClientTransport` or `StreamableHTTPClientTransport`), checks the active
+**Toolset** (`compact` default or opt-in `classic`, **D3, D51**) plus HTTP security guards (**D9, D33, I5**), executes real-internet and real-binary **Verification Cases**
 with profile-aware contracts (`full` vs `slim-pdf`, **D4, D22, D42, D44**), classifies outcomes into `PASS`/`FAIL`/
 `BLOCKED` (**D39**), cleans up every spawned resource (**D45**), prints a text or JSON **Verification Report**, and
 exits `0` / `1` / `2` (**D41**).

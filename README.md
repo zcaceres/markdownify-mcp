@@ -194,7 +194,7 @@ bun test                           # Run Bun unit, boundary, HTTP, and scenario 
 bun run harness                    # Interactive mock DD harness (type help)
 bun run harness run scenarios      # Replay all deterministic mock scenarios
 bun run harness live scenarios/live # Run live checks against real local tools/fs
-bun run harness docker             # Build and verify slim Docker stdio + HTTP container
+bun run harness docker             # Build and verify slim Docker container over MCP stdio
 ```
 
 ### Multi-Form-Factor End-to-End Verification

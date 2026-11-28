@@ -190,7 +190,7 @@ for an undecided rule and will change with it.
 
 ### D9. HTTP mode fails closed by disabling local file tools when Allowed Paths is unset
 
-- **Decided (2026-11-26):** When started in `--transport=http` without `MD_ALLOWED_PATHS` and without the explicit unrestricted opt-out (`D23`), the HTTP server still starts and serves Web URL and Git Repository tools, while all local file-input tools (`pdf-to-markdown`, `image-to-markdown`, `audio-to-markdown`, `docx-to-markdown`, `xlsx-to-markdown`, `pptx-to-markdown`, `get-markdown-file`) fail closed with a structured MCP tool error (`isError: true`). Resolves U1; opt-out flag and env var are settled in D23.
+- **Decided (2026-11-28):** When started in `--transport=http` without `MD_ALLOWED_PATHS` and without the explicit unrestricted opt-out (`D23`), the HTTP server still starts and serves Web URL and Git Repository tools, while all local file-input tools across the active Toolset (`convert-local-file` and `get-markdown-file` in the default `compact` Toolset per `D51`, and `pdf-to-markdown`, `image-to-markdown`, `audio-to-markdown`, `docx-to-markdown`, `xlsx-to-markdown`, `pptx-to-markdown`, `get-markdown-file` in the opt-in `classic` Toolset per `D3`) fail closed with a structured MCP tool error (`isError: true`). Resolves U1; opt-out flag and env var are settled in D23.
 
 ### D10. Web URL format inference via `Content-Type` and pathname
 
@@ -290,7 +290,7 @@ for an undecided rule and will change with it.
 
 ### D34. Slim Docker container verification via `harness docker`
 
-- **Decided (2026-11-26):** Verify the packaged slim Docker image (`Dockerfile`, D4, D11) via `bun run harness docker` using the MCP SDK `StdioClientTransport` against the built container (checking `pdf-to-markdown /data/test.pdf` succeeds, `MD_ALLOWED_PATHS=/data` blocks `/etc/passwd`, and a format requiring `markitdown[all]` surfaces the D22 slim-Docker hint), with `scripts/docker-smoke-test.sh` delegating to it.
+- **Decided (2026-11-28):** Verify the packaged slim Docker image (`Dockerfile`, D4, D11) via `bun run harness docker` using the MCP SDK `StdioClientTransport` against the built container (checking `tools/list` exposes the 4 default `compact` tools per `D51`, `convert-local-file /data/test.pdf` succeeds, `MD_ALLOWED_PATHS=/data` blocks `/etc/passwd`, and `convert-local-file /data/test.docx` surfaces the D22 slim-Docker hint), with `scripts/docker-smoke-test.sh` delegating to it.
 
 ### D35. File Access Policy vocabulary
 

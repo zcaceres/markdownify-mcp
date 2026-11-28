@@ -81,8 +81,8 @@ Successful tool calls return full untruncated Markdown in both `content` text bl
 
 - `convert-web-url` (`open-world`): Convert public `http(s)` webpages, YouTube transcripts, Bing searches, or hosted documents to Markdown with hop-by-hop SSRF validation.
 - `convert-local-file` (`local-fs`): Convert local PDF, DOCX, PPTX, XLSX, image, or audio files to Markdown within `MD_ALLOWED_PATHS`.
-- `convert-git-repo` (`open-world`): Flatten a public Git repository (`http(s)` URL or GitHub `owner/repo` shorthand) into Markdown via Repomix, with optional `branch` and `compress`.
-- `get-markdown-file` (`local-fs`): Read an existing local `.md` or `.markdown` file verbatim alongside its resolved `realpath`.
+- `convert-git-repo` (`open-world`): Convert a public Git repository (`http(s)` URL or GitHub `owner/repo` shorthand) into Markdown via Repomix, with optional `branch` and `compress`.
+- `get-markdown-file` (`local-fs`): Retrieve an existing local `.md` or `.markdown` file verbatim alongside its resolved `realpath`.
 
 ### Classic Toolset (opt-in, `--toolset=classic` / `MCP_TOOLSET=classic`)
 
@@ -126,7 +126,7 @@ CLI flags take precedence over environment variables. Invalid flags or values fa
 
 ## Upgrading from v1.x (v2.0 Breaking Changes)
 
-- Compact toolset is now the default (`--toolset=classic` or `MCP_TOOLSET=classic` restores legacy tool names).
+- Compact toolset is now the default (`--toolset=classic` or `MCP_TOOLSET=classic` restores classic tool names).
 - HTTP mode fails closed on local file tools unless `MD_ALLOWED_PATHS` or `--allow-unrestricted-paths` is set.
 - Local file tools require absolute or `~/` paths (bare relative paths are rejected).
 - Unknown or cross-tool argument keys are rejected strictly with `isError: true`.
