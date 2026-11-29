@@ -36,7 +36,7 @@ streaming download cap and `AbortSignal.timeout` / `execFile` timeout in `src/Ma
 
 ## Vocabulary
 
-- **MCP Client**, **Operator**, **Web URL**, **Server Configuration**, **Temporary File**, **Markdown Result** _(derived)_, **convert**, **validate**.
+- **MCP Client**, **Operator**, **Web URL**, **Temporary File**, **Markdown Result** _(derived)_, **convert**, **validate**.
 
 ## What it reads and writes
 

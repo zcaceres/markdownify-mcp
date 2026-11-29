@@ -32,7 +32,7 @@ timeouts (**D7, D28, D31**) across `src/git-repo-conversion/`, the DD harness, a
 
 ## Vocabulary
 
-- **MCP Client**, **Operator**, **Git Repository**, **Server Configuration**, **Markdown Result** _(derived)_, **convert**, **validate**.
+- **MCP Client**, **Operator**, **Git Repository**, **Markdown Result** _(derived)_, **convert**, **validate**.
 
 ## What it reads and writes
 
