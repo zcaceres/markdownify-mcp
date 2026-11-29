@@ -33,10 +33,10 @@ bun run harness exec --live "convert webpage-to-markdown https://example.com"
 
 ### 1. Live MCP stdio smoke check against real websites
 
-1. Start the built server (`bun start`) or connect from an MCP client (e.g. Claude Desktop).
-2. Call `webpage-to-markdown` with a live public webpage (e.g. `https://example.com`).
+1. Start the built server (`bun start`, default `compact` Toolset per `D51`; pass `--toolset=classic` to invoke `webpage-to-markdown` / `youtube-to-markdown`) or connect from an MCP client (e.g. Claude Desktop).
+2. Call `convert-web-url` with a live public webpage (e.g. `https://example.com`).
    - Expect Markdown text containing the page heading, no `Output file:` line, and `isError: false`. [WU-3, WU-10, WU-14]
-3. Call `youtube-to-markdown` with a public YouTube watch or `youtu.be` URL that has a transcript.
+3. Call `convert-web-url` with a public YouTube watch or `youtu.be` URL that has a transcript.
    - Expect Markdown including the video title and transcript via `markitdown`'s YouTube converter. [WU-9, WU-14]
-4. Call `webpage-to-markdown` with a URL that returns `404` or a JS-only SPA returning raw HTML.
+4. Call `convert-web-url` with a URL that returns `404` or a JS-only SPA returning raw HTML.
    - Expect `isError: true` with a clear status or unconverted-HTML message, and no leftover `markdownify-*` directory in `os.tmpdir()`. [WU-4, WU-12]
