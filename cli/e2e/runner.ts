@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import type {
 	AdHocProbe,
 	CaseExecutionOutput,
@@ -27,6 +27,35 @@ import { toolsForToolset } from "../../src/tools.ts";
 import { type ActiveFormFactor, provisionFormFactor } from "./drivers.ts";
 
 const DEFAULT_CASE_TIMEOUT_MS = 45_000;
+const IMAGE_EXTENSIONS = new Set([
+	".jpg",
+	".jpeg",
+	".png",
+	".gif",
+	".webp",
+	".tiff",
+	".tif",
+	".bmp",
+]);
+
+const hasImageExtension = (pathOrUrl: string): boolean => {
+	try {
+		const pathname = /^https?:\/\//i.test(pathOrUrl)
+			? new URL(pathOrUrl).pathname
+			: pathOrUrl;
+		return IMAGE_EXTENSIONS.has(extname(pathname).toLowerCase());
+	} catch {
+		return false;
+	}
+};
+
+const isImageAdHocProbe = (probe: AdHocProbe): boolean => {
+	if (probe.tool === "image-to-markdown") return true;
+	if (probe.tool === "convert-local-file" && probe.filePath !== undefined) {
+		return hasImageExtension(probe.filePath);
+	}
+	return probe.url !== undefined && hasImageExtension(probe.url);
+};
 
 const expandCaseArgs = (
 	args: Readonly<Record<string, string | boolean>>,
@@ -42,12 +71,13 @@ const expandCaseArgs = (
 	return out;
 };
 
-const adHocToCase = (probe: AdHocProbe): VerificationCase => {
+export const adHocToCase = (probe: AdHocProbe): VerificationCase => {
 	const args: Record<string, string | boolean> = {};
 	if (probe.url !== undefined) args.url = probe.url;
 	if (probe.filePath !== undefined) args.filepath = probe.filePath;
 	if (probe.branch !== undefined) args.branch = probe.branch;
 	if (probe.compress) args.compress = true;
+	const allowEmpty = isImageAdHocProbe(probe);
 
 	return {
 		id: `ad-hoc:${probe.tool}`,
@@ -56,10 +86,10 @@ const adHocToCase = (probe: AdHocProbe): VerificationCase => {
 		args,
 		timeoutMs: 90_000,
 		expectByProfile: {
-			full: { kind: "ok", allowEmpty: probe.tool === "image-to-markdown" },
+			full: { kind: "ok", allowEmpty },
 			"slim-pdf": {
 				kind: "ok",
-				allowEmpty: probe.tool === "image-to-markdown",
+				allowEmpty,
 			},
 		},
 		blockedPatterns: ["not a bot", "429", "Too Many Requests", "captcha"],

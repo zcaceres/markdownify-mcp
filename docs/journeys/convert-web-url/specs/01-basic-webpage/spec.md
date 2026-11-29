@@ -39,19 +39,19 @@ The Terminology this slice uses.
 
 ## What it reads and writes
 
-| Payload                      | Shape                                                                               |
-| ---------------------------- | ----------------------------------------------------------------------------------- |
-| `WebUrlTool`                 | `"webpage-to-markdown" \| "youtube-to-markdown" \| "bing-search-to-markdown"`       |
-| `WebConversionRequest`       | `{ readonly tool: WebUrlTool; readonly url: WebUrl }`                               |
-| `FetchedResponse`            | `{ readonly status: number; readonly body: Uint8Array; readonly finalUrl: string }` |
-| `TemporaryFile`              | `{ readonly path: string; readonly cleanupDir: string }`                            |
-| `MarkdownResult` _(derived)_ | `{ readonly text: string }` (no `path` for Web URL conversions; D5)                 |
+| Payload                      | Shape                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `WebUrlTool`                 | `"convert-web-url" \| "webpage-to-markdown" \| "youtube-to-markdown" \| "bing-search-to-markdown"` |
+| `WebConversionRequest`       | `{ readonly tool: WebUrlTool; readonly url: WebUrl }`                                              |
+| `FetchedResponse`            | `{ readonly status: number; readonly body: Uint8Array; readonly finalUrl: string }`                |
+| `TemporaryFile`              | `{ readonly path: string; readonly cleanupDir: string }`                                           |
+| `MarkdownResult` _(derived)_ | `{ readonly text: string }` (no `path` for Web URL conversions; D5)                                |
 
 ## Verbs (`src/web-conversion/verbs.ts`)
 
 | Function                                         | Rule                                                                                                                                                             | Error                                                                                                                                         |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validateWebRequest(tool: string, url: unknown)` | Tool must be one of the 3 web tools (D3); `url` must be a non-empty, parseable URL string (D8)                                                                   | `Unknown web tool "<tool>"` / `URL is required for this tool` / `Invalid URL "<url>"`                                                         |
+| `validateWebRequest(tool: string, url: unknown)` | Tool must be one of the web tools (`convert-web-url` per D51 or the 3 classic web tools per D3); `url` must be a non-empty, parseable URL string (D8)            | `Unknown web tool "<tool>"` / `URL is required for this tool` / `Invalid URL "<url>"`                                                         |
 | `checkHttpStatus(status: number, url: string)`   | Final HTTP status must be `200–299` (D12)                                                                                                                        | `HTTP <status> fetching <url>`                                                                                                                |
 | `convertWebUrl(request, ports)`                  | Orchestrates fetch → status check → stage Temporary File → `markitdown` convert → cleanup in `finally` → derived `MarkdownResult` (D3, D5, D8, D12, D16, I3, I4) | `Network error fetching <url>: <reason>` / `HTTP <status> fetching <url>` / `markitdown executable not found` / `Conversion failed: <reason>` |
 

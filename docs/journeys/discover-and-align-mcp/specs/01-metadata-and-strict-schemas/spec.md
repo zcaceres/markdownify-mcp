@@ -44,15 +44,17 @@ Uses Terminology from `REQUIREMENTS.md`: **MCP Client**, **Operator**, **Toolset
 
 ## Verbs
 
-| Function                                   | Rule                                                                                                                                                                                    | Exact error message                                                                                                                                                                                                                                |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `validateToolArguments(toolName, rawArgs)` | Looks up the tool's strict Zod schema (`z.strictObject(...)`) for `toolName`. Rejects unknown tool names, non-object arguments, wrong field types, and unrecognized keys (`D8`, `D52`). | Unknown tool: `Tool not found`<br>Non-object args: `Invalid arguments: expected an object`<br>Unknown key: `Invalid arguments: Unrecognized key: "<key>"` (or `Unrecognized keys: ...`)<br>Wrong type: `Invalid arguments: <field>: <zod message>` |
+| Function                                                        | Rule                                                                                                                                                                                                                                                                                | Exact error message                                                                                                                                                                                                                                          |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `validateToolArguments(toolName, rawArgs, toolset = "compact")` | Looks up the tool's strict Zod schema (`z.strictObject(...)`) for `toolName` within the active `Toolset` (`compact` default or `classic` opt-in, `D51`). Rejects unknown/unexposed tool names, non-object arguments, wrong field types, and unrecognized keys (`D8`, `D51`, `D52`). | Unknown/unexposed tool: `Tool not found`<br>Non-object args: `Invalid arguments: expected an object`<br>Unknown key: `Invalid arguments: Unrecognized key: "<key>"` (or `Unrecognized keys: ...`)<br>Wrong type: `Invalid arguments: <field>: <zod message>` |
 
 Per-tool strict argument schemas (all fields optional at schema parse so domain validators still emit exact `D8`/`D18` missing-field messages like `"URL is required for this tool"` and `"File path is required for this tool"`):
 
-- `youtube-to-markdown`, `bing-search-to-markdown`, `webpage-to-markdown`: `z.strictObject({ url: z.string().optional() })`
-- `pdf-to-markdown`, `image-to-markdown`, `audio-to-markdown`, `docx-to-markdown`, `xlsx-to-markdown`, `pptx-to-markdown`, `get-markdown-file`: `z.strictObject({ filepath: z.string().optional() })`
-- `git-repo-to-markdown`: `z.strictObject({ url: z.string().optional(), branch: z.string().optional(), compress: z.boolean().optional() })`
+- **Compact Toolset (default, `D51`):** `convert-web-url` (`{ url? }`), `convert-local-file` and `get-markdown-file` (`{ filepath? }`), `convert-git-repo` (`{ url?, branch?, compress? }`).
+- **Classic Toolset (opt-in, `D3`, `D51`):**
+  - `youtube-to-markdown`, `bing-search-to-markdown`, `webpage-to-markdown`: `z.strictObject({ url: z.string().optional() })`
+  - `pdf-to-markdown`, `image-to-markdown`, `audio-to-markdown`, `docx-to-markdown`, `xlsx-to-markdown`, `pptx-to-markdown`, `get-markdown-file`: `z.strictObject({ filepath: z.string().optional() })`
+  - `git-repo-to-markdown`: `z.strictObject({ url: z.string().optional(), branch: z.string().optional(), compress: z.boolean().optional() })`
 
 ## Queries
 
@@ -67,9 +69,9 @@ Per-tool strict argument schemas (all fields optional at schema parse so domain 
 
 ### Domain commands (`cli/commands/mcp-contract.ts`)
 
-- `mcp info` — prints `serverMetadata()`, `serverCacheHints()`, and a summary of `serverInstructions()` (`MC-1`, `MC-2`).
+- `mcp info [compact|classic]` — prints `serverMetadata()`, `serverCacheHints()`, and a summary of `serverInstructions(toolset)` (defaulting to `compact`) (`MC-1`, `MC-2`, `D51`).
 - `mcp audit [compact|classic]` — runs `toolContractAudit` on the selected Toolset (defaulting to `compact`, or `classic` when specified) and prints `ok: audited <n> tools (0 issues)` or `error: ...` listing each issue (`MC-3`, `MC-4`, `D51`).
-- `mcp validate-args <tool> <json>` — parses `<json>` and runs `validateToolArguments(tool, parsed)`, printing `ok: <tool> <canonical-json>` or `error: <message>` (`MC-5`).
+- `mcp validate-args <tool> <json> [toolset=compact|classic]` — parses `<json>` and runs `validateToolArguments(tool, parsed, toolset)` (defaulting to `compact`), printing `ok: <tool> <canonical-json>` or `error: <message>` (`MC-5`, `D51`).
 
 ### World commands
 
@@ -83,10 +85,10 @@ None — all rules (`D47`, `D48`, `D52`) are settled.
 
 1. **Domain unit tests (`src/mcp-contract/mcp-contract.test.ts`):**
    - `serverMetadata`, `serverInstructions`, and `serverCacheHints` match `D48`.
-   - `toolContractAudit` passes on all 11 tools from `src/tools.ts`, and catches missing `destructiveHint`, missing `openWorldHint`, mismatched `title`, single-sentence descriptions, invalid Gemini parameter names, and forbidden `additionalProperties`/`$schema`/`$ref`/`$defs` keywords.
+   - `toolContractAudit` passes on both the 4 default `compact` tools and all 11 opt-in `classic` tools from `src/tools.ts`, and catches missing `destructiveHint`, missing `openWorldHint`, mismatched `title`, single-sentence descriptions, invalid Gemini parameter names, and forbidden `additionalProperties`/`$schema`/`$ref`/`$defs` keywords.
    - `validateToolArguments` accepts valid arguments per tool and rejects unknown keys (`file_path`), cross-tool keys (`url` on `pdf-to-markdown`, `branch` on `webpage-to-markdown`), wrong types (`compress: "yes"`), non-object payloads, and unknown tool names with exact single-line `D8` errors.
 2. **MCP boundary tests (`src/server.test.ts`):**
    - `client.getServerVersion()` includes `title`, `description`, and `websiteUrl`, and `client.getInstructions()` is populated (`MC-1`).
-   - `client.listTools()` passes `toolContractAudit` across all 11 tools (`MC-3`, `MC-4`).
+   - `client.listTools()` passes `toolContractAudit` across both the 4 default `compact` tools and the 11 opt-in `classic` tools (`MC-3`, `MC-4`, `D51`).
    - `client.callTool` with `{ file_path: "/tmp/a.pdf" }` on `pdf-to-markdown` or `{ branch: "main", url: "https://example.com" }` on `webpage-to-markdown` returns concise single-line `isError: true` (`MC-5`).
 3. **Scenario test:** `scenarios/discover-and-align-mcp/01-metadata-and-strict-schemas.txt` passes under `bun run harness run scenarios` and `bun test ./cli/scenarios.test.ts`.
