@@ -31,7 +31,7 @@ the DD harness, and `src/Markdownify.ts`:
 
 ## Vocabulary
 
-- **MCP Client**, **Operator**, **Local File**, **Server Configuration**, **Markdown Result** _(derived)_, **convert**, **validate**.
+- **MCP Client**, **Operator**, **Local File**, **Markdown Result** _(derived)_, **convert**, **validate**.
 
 ## What it reads and writes
 
