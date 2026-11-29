@@ -280,11 +280,26 @@ const killChildCleanly = async (child: ChildProcess): Promise<void> => {
 	});
 };
 
-const envRecord = (
+const AMBIENT_MCP_ENV_DEFAULTS: Record<string, undefined> = {
+	MCP_TRANSPORT: undefined,
+	MCP_HOST: undefined,
+	MCP_PORT: undefined,
+	MCP_ALLOWED_HOSTS: undefined,
+	MCP_ALLOWED_ORIGINS: undefined,
+	MCP_ALLOW_UNRESTRICTED_PATHS: undefined,
+	MCP_TOOLSET: undefined,
+};
+
+export const envRecord = (
 	overrides: Record<string, string | undefined>,
+	baseEnv: NodeJS.ProcessEnv = process.env,
 ): Record<string, string> => {
 	const out: Record<string, string> = {};
-	for (const [k, v] of Object.entries({ ...process.env, ...overrides })) {
+	for (const [k, v] of Object.entries({
+		...baseEnv,
+		...AMBIENT_MCP_ENV_DEFAULTS,
+		...overrides,
+	})) {
 		if (v !== undefined) out[k] = v;
 	}
 	return out;

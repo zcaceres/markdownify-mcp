@@ -62,15 +62,15 @@ extending `convert` in `cli/commands/web-conversion.ts` for `git-repo-to-markdow
 
 ## Harness
 
-| Command                                                             | Kind   | What it does                                                                                                            |
-| ------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `convert git-repo-to-markdown [repo] [--branch=<ref>] [--compress]` | domain | Validates request, invokes mock `repomix`, prints `ok: git-repo-to-markdown (path: none)` + `\| <line>` or `error: ...` |
-| `repomix stub <text...>`                                            | world  | Sets the mock `repomix` stdout returned on the next conversion                                                          |
-| `repomix empty`                                                     | world  | Makes mock `repomix` exit 0 with whitespace-only stdout                                                                 |
-| `repomix fail <reason...>`                                          | world  | Makes mock `repomix` fail with a non-zero exit error                                                                    |
-| `repomix missing`                                                   | world  | Makes mock `repomix` return `ENOENT` (executable not found)                                                             |
-| `repomix slow <duration>`                                           | world  | Sets simulated latency for mock `repomix`                                                                               |
-| `repomix last-args`                                                 | world  | Prints the argument array passed to the last `repomix` invocation (or `(none)`)                                         |
+| Command                                                                                 | Kind   | What it does                                                                                                            |
+| --------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `convert <convert-git-repo\|git-repo-to-markdown> [repo] [--branch=<ref>] [--compress]` | domain | Validates request, invokes mock `repomix`, prints `ok: <tool> (path: none)` + `\| <line>` or `error: ...` (`D3`, `D51`) |
+| `repomix stub <text...>`                                                                | world  | Sets the mock `repomix` stdout returned on the next conversion                                                          |
+| `repomix empty`                                                                         | world  | Makes mock `repomix` exit 0 with whitespace-only stdout                                                                 |
+| `repomix fail <reason...>`                                                              | world  | Makes mock `repomix` fail with a non-zero exit error                                                                    |
+| `repomix missing`                                                                       | world  | Makes mock `repomix` return `ENOENT` (executable not found)                                                             |
+| `repomix slow <duration>`                                                               | world  | Sets simulated latency for mock `repomix`                                                                               |
+| `repomix last-args`                                                                     | world  | Prints the argument array passed to the last `repomix` invocation (or `(none)`)                                         |
 
 ## Placeholders
 
