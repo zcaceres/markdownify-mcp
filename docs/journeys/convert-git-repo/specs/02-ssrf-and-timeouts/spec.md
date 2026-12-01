@@ -40,11 +40,11 @@ Uses `GitRepoConversionLimits` (`{ readonly repomixTimeoutMs: number }`) from `s
 
 ## Verbs (`src/git-repo-conversion/verbs.ts`)
 
-| Function                                        | Rule                                                                                                                                            | Error                                                                                               |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `validateRepoDestination(repoUrl, resolveHost)` | For explicit `http(s)` repo URLs, resolves DNS and blocks unresolvable hosts or any private/reserved resolved IP before invoking `repomix` (I1) | `Could not resolve host "<host>" for <url>.` / `Fetching <url> is potentially dangerous, aborting.` |
-| `parseGitRepoLimits(env)`                       | Parses `MD_REPOMIX_TIMEOUT_MS` as a positive integer, defaulting to `DEFAULT_REPOMIX_TIMEOUT_MS` (`120_000`) (D7, D28)                          | `Invalid MD_REPOMIX_TIMEOUT_MS "<raw>": must be a positive integer`                                 |
-| `convertGitRepo(request, ports, options)`       | Runs `validateRepoDestination` before `ports.runRepomix(args, timeoutMs)` (I1, D28)                                                             | Errors from `validateRepoDestination`, `formatRepomixError`, and `checkRepomixOutput`               |
+| Function                                        | Rule                                                                                                                                                 | Error                                                                                               |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `validateRepoDestination(repoUrl, resolveHost)` | For explicit `http(s)` repo URLs, resolves DNS and blocks unresolvable hosts or any private/reserved resolved IP before invoking `repomix` (D14, I1) | `Could not resolve host "<host>" for <url>.` / `Fetching <url> is potentially dangerous, aborting.` |
+| `parseGitRepoLimits(env)`                       | Parses `MD_REPOMIX_TIMEOUT_MS` as a positive integer, defaulting to `DEFAULT_REPOMIX_TIMEOUT_MS` (`120_000`) (D7, D28)                               | `Invalid MD_REPOMIX_TIMEOUT_MS "<raw>": must be a positive integer`                                 |
+| `convertGitRepo(request, ports, options)`       | Runs `validateRepoDestination` before `ports.runRepomix(args, timeoutMs)` (D14, I1, D28)                                                             | Errors from `validateRepoDestination`, `formatRepomixError`, and `checkRepomixOutput`               |
 
 ## Queries (`src/git-repo-conversion/queries.ts`)
 

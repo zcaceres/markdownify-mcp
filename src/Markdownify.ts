@@ -27,6 +27,11 @@ import {
 	validateMarkdownRetrievalRequest,
 } from "./markdown-retrieval/verbs.js";
 import {
+	type PinnedHttpResponse,
+	pinnedHttpRequest,
+} from "./shared/pinned-http.js";
+import { withPinnedGitProxy } from "./shared/pinned-proxy.js";
+import {
 	assertPathAllowed,
 	expandHome,
 	inferExtensionFromUrl,
@@ -57,6 +62,7 @@ type TemporaryFile = {
 
 export class Markdownify {
 	private static _validateUrlDestination = validateUrlDestination;
+	private static _pinnedFetch = pinnedHttpRequest;
 
 	private static async _markitdown(
 		filePath: string,
@@ -139,110 +145,53 @@ export class Markdownify {
 		fs.rmSync(tempFile.cleanupDir, { recursive: true, force: true });
 	}
 
-	private static async readResponseBytesWithLimit(
-		response: Response,
-		maxBytes: number,
-		url: string,
-		signal?: AbortSignal,
-		fetchTimeoutMs?: number,
-	): Promise<Buffer> {
-		const rawLength = response.headers?.get("content-length");
-		if (rawLength && /^\d+$/.test(rawLength.trim())) {
-			const declared = Number.parseInt(rawLength.trim(), 10);
-			if (declared > maxBytes) {
-				await response.body?.cancel().catch(() => {});
-				throw new Error(
-					`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-				);
-			}
-		}
-
-		const toTimeoutOrOriginal = (error: unknown): unknown => {
-			if (
-				fetchTimeoutMs !== undefined &&
-				(signal?.aborted ||
-					(error instanceof Error &&
-						(error.name === "TimeoutError" || error.name === "AbortError")))
-			) {
-				return new Error(
-					`Fetch timed out after ${fetchTimeoutMs}ms for ${url}`,
-				);
-			}
-			return error;
-		};
-		if (response.body && typeof response.body.getReader === "function") {
-			const reader = response.body.getReader();
-			const chunks: Uint8Array[] = [];
-			let total = 0;
-			try {
-				while (true) {
-					const { done, value } = await reader.read();
-					if (done) break;
-					if (!value) continue;
-					total += value.byteLength;
-					if (total > maxBytes) {
-						await reader.cancel().catch(() => {});
-						throw new Error(
-							`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-						);
-					}
-					chunks.push(value);
-				}
-			} catch (error: unknown) {
-				throw toTimeoutOrOriginal(error);
-			} finally {
-				reader.releaseLock();
-			}
-			return Buffer.concat(chunks);
-		}
-
-		try {
-			const arrayBuffer = await response.arrayBuffer();
-			if (arrayBuffer.byteLength > maxBytes) {
-				throw new Error(
-					`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-				);
-			}
-			return Buffer.from(arrayBuffer);
-		} catch (error: unknown) {
-			throw toTimeoutOrOriginal(error);
-		}
-	}
-
-	// Walks the redirect chain, validating every hop against the SSRF rules, and returns
-	// the final response alongside the resolved URL. Short links (e.g. youtu.be) resolve
-	// to their canonical form before the markitdown URL-routing allowlist check runs.
+	// Walks the redirect chain, validating every hop against the SSRF rules and pinning
+	// outbound HTTP(S) connections to the validated IP address(es) (D14, I1). Short links
+	// (e.g. youtu.be) resolve to their canonical form before the markitdown URL-routing
+	// allowlist check runs.
 	private static async safeFetch(
 		url: string,
 		maxRedirects = 10,
 		fetchTimeoutMs = 30_000,
-	): Promise<{ response: Response; finalUrl: string; signal: AbortSignal }> {
+		maxDownloadBytes = 25 * 1024 * 1024,
+	): Promise<{ response: PinnedHttpResponse; finalUrl: string }> {
 		let currentUrl = url;
 		for (let i = 0; i <= maxRedirects; i++) {
-			await Markdownify._validateUrlDestination(currentUrl);
-			const signal = AbortSignal.timeout(fetchTimeoutMs);
-			let response: Response;
-			try {
-				response = await fetch(currentUrl, { redirect: "manual", signal });
-			} catch (e: unknown) {
-				if (
-					signal.aborted ||
-					(e instanceof Error &&
-						(e.name === "TimeoutError" || e.name === "AbortError"))
-				) {
-					throw new Error(
-						`Fetch timed out after ${fetchTimeoutMs}ms for ${currentUrl}`,
-					);
+			const pinnedAddresses =
+				await Markdownify._validateUrlDestination(currentUrl);
+			const fetched = await Markdownify._pinnedFetch(
+				currentUrl,
+				pinnedAddresses,
+				{
+					timeoutMs: fetchTimeoutMs,
+					maxBytes: maxDownloadBytes,
+					skipBody: shouldPassUrlToMarkitdown(currentUrl),
+				},
+			);
+			if (!fetched.ok) {
+				switch (fetched.error.kind) {
+					case "timeout":
+						throw new Error(
+							`Fetch timed out after ${fetched.error.timeoutMs}ms for ${currentUrl}`,
+						);
+					case "too-large":
+						throw new Error(
+							`Download exceeded maximum size of ${fetched.error.maxBytes} bytes for ${currentUrl}`,
+						);
+					case "network":
+						throw new Error(fetched.error.reason);
+					default: {
+						const exhaustive: never = fetched.error;
+						throw new Error(String(exhaustive));
+					}
 				}
-				throw e;
 			}
-			const location = response.headers?.get("location");
-			if (response.status >= 300 && response.status < 400 && location) {
-				await response.body?.cancel().catch(() => {});
+			const { status, location } = fetched.value;
+			if (status >= 300 && status < 400 && location) {
 				currentUrl = new URL(location, currentUrl).toString();
 				continue;
 			}
-			return { response, finalUrl: currentUrl, signal };
+			return { response: fetched.value, finalUrl: currentUrl };
 		}
 		throw new Error("Too many redirects");
 	}
@@ -269,35 +218,29 @@ export class Markdownify {
 				const limits = limitsResult.value;
 				markitdownTimeoutMs = limits.markitdownTimeoutMs;
 
-				const { response, finalUrl, signal } = await Markdownify.safeFetch(
+				const { response, finalUrl } = await Markdownify.safeFetch(
 					url,
 					limits.maxRedirects,
 					limits.fetchTimeoutMs,
+					limits.maxDownloadBytes,
 				);
 				const statusCheck = checkHttpStatus(response.status, finalUrl);
 				if (!statusCheck.ok) {
-					await response.body?.cancel().catch(() => {});
 					throw new Error(statusCheck.error);
 				}
 
 				if (shouldPassUrlToMarkitdown(finalUrl)) {
-					await response.body?.cancel().catch(() => {});
 					inputPath = finalUrl;
 				} else {
 					const extension = inferExtensionFromUrl(
 						finalUrl,
-						response.headers?.get("content-type"),
+						response.contentType,
 					);
 
-					const content = await Markdownify.readResponseBytesWithLimit(
-						response,
-						limits.maxDownloadBytes,
-						finalUrl,
-						signal,
-						limits.fetchTimeoutMs,
+					temporaryFile = await Markdownify.saveToTempFile(
+						Buffer.from(response.body),
+						extension,
 					);
-
-					temporaryFile = await Markdownify.saveToTempFile(content, extension);
 					inputPath = temporaryFile.path;
 				}
 			} else if (filePath) {
@@ -380,10 +323,13 @@ export class Markdownify {
 		let stdout: string;
 		let stderr: string;
 		try {
-			({ stdout, stderr } = await execFileAsync(repomixPath, args, {
-				maxBuffer: 100 * 1024 * 1024, // 100 MB
-				timeout: repomixTimeoutMs,
-			}));
+			({ stdout, stderr } = await withPinnedGitProxy((proxyEnv) =>
+				execFileAsync(repomixPath, args, {
+					maxBuffer: 100 * 1024 * 1024, // 100 MB
+					timeout: repomixTimeoutMs,
+					env: { ...process.env, ...proxyEnv },
+				}),
+			));
 		} catch (e: unknown) {
 			const err = e as NodeJS.ErrnoException & {
 				killed?: boolean;

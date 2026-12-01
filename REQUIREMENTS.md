@@ -71,14 +71,14 @@ Everything outside the system that it talks to, time included. Each is mocked in
 harness. When an external system computes a value for us, its rule for it is recorded here, as that system's, not as a
 D#.
 
-| System                        | What we need from it                                                                                                                       | Source                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `markitdown` CLI              | Convert local files, downloaded temp files, and allowlisted YouTube/Bing URLs to Markdown (`all` profile locally, `pdf` profile in Docker) | [src/Markdownify.ts](src/Markdownify.ts), D4                           |
-| `repomix` CLI                 | Clone and pack a remote Git Repository into a single Markdown document (optional branch/tag/commit and Tree-sitter compression)            | [src/Markdownify.ts](src/Markdownify.ts), D3                           |
-| DNS & Remote HTTP/HTTPS Hosts | Resolve hostnames for SSRF validation and fetch Web URL content (with manual redirect traversal)                                           | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts) |
-| Local Filesystem              | Read Local Files and Markdown Files, resolve symlinks (`realpath`), and create/clean up Temporary Files                                    | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts) |
-| `uv` / Python runtime         | Provision the locked `.venv` containing `markitdown` during install/setup                                                                  | [preinstall.js](preinstall.js), [pyproject.toml](pyproject.toml)       |
-| Clock                         | Enforce fetch and subprocess timeouts                                                                                                      | D7                                                                     |
+| System                        | What we need from it                                                                                                                                      | Source                                                                                                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markitdown` CLI              | Convert local files, downloaded temp files, and allowlisted YouTube/Bing URLs to Markdown (`all` profile locally, `pdf` profile in Docker)                | [src/Markdownify.ts](src/Markdownify.ts), D4                                                                                                                                             |
+| `repomix` CLI                 | Clone and pack a remote Git Repository into a single Markdown document (optional branch/tag/commit and Tree-sitter compression)                           | [src/Markdownify.ts](src/Markdownify.ts), D3                                                                                                                                             |
+| DNS & Remote HTTP/HTTPS Hosts | Resolve hostnames for SSRF validation and connect to pinned public IP addresses for Web URL fetches (manual redirect traversal) and Git Repository clones | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts), [src/shared/pinned-http.ts](src/shared/pinned-http.ts), [src/shared/pinned-proxy.ts](src/shared/pinned-proxy.ts) |
+| Local Filesystem              | Read Local Files and Markdown Files, resolve symlinks (`realpath`), and create/clean up Temporary Files                                                   | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts)                                                                                                                   |
+| `uv` / Python runtime         | Provision the locked `.venv` containing `markitdown` during install/setup                                                                                 | [preinstall.js](preinstall.js), [pyproject.toml](pyproject.toml)                                                                                                                         |
+| Clock                         | Enforce fetch and subprocess timeouts                                                                                                                     | D7                                                                                                                                                                                       |
 
 ## Functional Requirements
 
@@ -96,7 +96,7 @@ D#.
 
 ### Web URL Conversion
 
-- Web conversion tools validate the Web URL and every redirect hop against SSRF rules before fetching (D5, D14, I1).
+- Web conversion tools validate the Web URL and every redirect hop against SSRF rules and pin outbound HTTP(S) connections to the validated IP address(es) (D5, D14, I1).
 - Non-2xx final HTTP responses fail conversion with a structured MCP tool error reporting the HTTP status code (D8, D12).
 - Canonical `https://www.youtube.com/watch?v=...` and `https://www.bing.com/search?q=...` URLs pass directly to `markitdown` after redirect resolution and SSRF validation without downloading the response body (D10, D14).
 - All other Web URLs download to a Temporary File whose extension is inferred from known `Content-Type` media types, then URL pathname, defaulting to `.html`, are converted by `markitdown`, and have their Temporary File deleted afterward regardless of outcome (D5, D10, D15, I4).
@@ -104,7 +104,7 @@ D#.
 
 ### Git Repository Conversion
 
-- `git-repo-to-markdown` validates the Git Repository identifier (public `http(s)` URL without embedded credentials, or GitHub `owner/repo` shorthand) and optional branch/tag/commit, validates DNS for `http(s)` URLs against SSRF rules, then invokes `repomix` within bounded timeout and stdout limits to produce a single non-empty Markdown Result with optional Tree-sitter compression (D3, D5, D7, D28, D29, D30, D31, I1, I3).
+- `git-repo-to-markdown` validates the Git Repository identifier (public `http(s)` URL without embedded credentials, or GitHub `owner/repo` shorthand) and optional branch/tag/commit, validates DNS for `http(s)` URLs against SSRF rules, then invokes `repomix` through an ephemeral loopback proxy that validates and pins every outbound TCP connection within bounded timeout and stdout limits to produce a single non-empty Markdown Result with optional Tree-sitter compression (D3, D5, D7, D14, D28, D29, D30, D31, I1, I3).
 
 ### Server Configuration & Transports
 
@@ -117,7 +117,7 @@ D#.
 
 ### Security
 
-- Every Web URL, redirect hop, and `http(s)` Git Repository URL is blocked if it uses a non-`http(s)` scheme or resolves to a private, loopback, link-local, or reserved IP address (D1, D14, I1).
+- Every Web URL, redirect hop, and `http(s)` Git Repository URL is blocked if it uses a non-`http(s)` scheme or resolves to a private, loopback, link-local, or reserved IP address, and outbound connections are pinned at connect time to validated public IP addresses to prevent DNS rebinding (D1, D14, I1).
 - Filesystem reads respect Allowed Paths containment after symlink resolution, and external CLIs are invoked via `execFile` with argument arrays rather than a shell (D6, I2, I3).
 - Streamable HTTP defaults to loopback binding (`127.0.0.1`) and enforces `Host` and `Origin` header validation (HTTP 403 on violation) without built-in authentication (D1, I5).
 
@@ -140,13 +140,13 @@ the outside world sends.
 directly. _Proposed_ ones were inferred while building and need confirming. _Placeholder_ ones describe a stand-in
 for an undecided rule and will change with it.
 
-| #   | Invariant                                                                                                                                                                                | Source | Status  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------- |
-| I1  | Every Web URL, every redirect hop, and every `http(s)` Git Repository URL is validated as public `http:`/`https:` and must resolve exclusively to public IP addresses before fetching.   | D1, D5 | Decided |
-| I2  | Whenever Allowed Paths is active, every Local File and Markdown File read resolves (after `~` expansion and `realpath`) inside an Allowed Path — no `..` or symlink escape is permitted. | D5, D6 | Decided |
-| I3  | External CLIs (`markitdown`, `repomix`) are always invoked via `execFile` with explicit argument arrays and validated repository/branch inputs, never through a shell.                   | D1, D5 | Decided |
-| I4  | Every Temporary File created during Web URL conversion is written in a private random temp directory and deleted on both success and failure.                                            | D5     | Decided |
-| I5  | Streamable HTTP rejects invalid `Host` headers (DNS-rebinding protection) and disallowed browser `Origin` headers with HTTP 403.                                                         | D1, D5 | Decided |
+| #   | Invariant                                                                                                                                                                                                                                           | Source      | Status  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------- |
+| I1  | Every Web URL, every redirect hop, and every `http(s)` Git Repository URL is validated as public `http:`/`https:`, resolves exclusively to public IP addresses, and connects only to those validated public IP addresses (connect-time IP pinning). | D1, D5, D14 | Decided |
+| I2  | Whenever Allowed Paths is active, every Local File and Markdown File read resolves (after `~` expansion and `realpath`) inside an Allowed Path — no `..` or symlink escape is permitted.                                                            | D5, D6      | Decided |
+| I3  | External CLIs (`markitdown`, `repomix`) are always invoked via `execFile` with explicit argument arrays and validated repository/branch inputs, never through a shell.                                                                              | D1, D5      | Decided |
+| I4  | Every Temporary File created during Web URL conversion is written in a private random temp directory and deleted on both success and failure.                                                                                                       | D5          | Decided |
+| I5  | Streamable HTTP rejects invalid `Host` headers (DNS-rebinding protection) and disallowed browser `Origin` headers with HTTP 403.                                                                                                                    | D1, D5      | Decided |
 
 ## Not Yet in Scope
 
@@ -208,9 +208,9 @@ for an undecided rule and will change with it.
 
 - **Decided (2026-11-25):** Enforce concrete defaults for Web URL conversion and `markitdown`: 30-second Web URL fetch timeout (`MD_FETCH_TIMEOUT_MS`), 25 MB maximum Web URL download size (`MD_MAX_DOWNLOAD_BYTES`, aborting before buffering unbounded bodies), maximum 10 redirect hops (`MD_MAX_REDIRECTS`), and 60-second `markitdown` subprocess timeout (`MD_MARKITDOWN_TIMEOUT_MS`, alongside the existing 50 MB stdout buffer limit).
 
-### D14. Pre-fetch per-hop DNS validation and canonical YouTube/Bing pass-through
+### D14. Connect-time IP pinning on Web URL and Git Repository fetches, plus canonical YouTube/Bing pass-through
 
-- **Decided (2026-11-25):** Validate DNS on every redirect hop before calling `fetch` without custom outbound socket IP pinning (accepting standard `fetch` DNS TOCTOU for this single-operator server). Canonical `https://www.youtube.com/watch?v=...` and `https://www.bing.com/search?q=...` URLs continue passing directly to `markitdown` after redirect resolution and SSRF validation (cancelling the fetch body without downloading it). Resolves U3.
+- **Decided (2026-12-01):** Validate DNS on every Web URL redirect hop and pin outbound HTTP(S) connections directly to the validated public IP address(es) (using `node:http`/`node:https` with a pinned custom `lookup` callback preserving `Host` and TLS SNI) so no second DNS resolution occurs between check and connect. Route `repomix`/`git` subprocess traffic through an ephemeral authenticated per-call loopback (`127.0.0.1`) proxy that resolves DNS once per target host, validates all returned IPs against private/reserved ranges, and connects directly to the validated public IP (covering both initial hosts and HTTP redirects within `git`, assuming direct egress per D1). Canonical `https://www.youtube.com/watch?v=...` and `https://www.bing.com/search?q=...` URLs continue passing directly to `markitdown` after redirect resolution and SSRF validation (cancelling the fetch body without downloading it). Resolves U3.
 
 ### D15. Content-Type and pathname extension fallback rules
 

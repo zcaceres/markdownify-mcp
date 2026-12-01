@@ -12,11 +12,11 @@ Markdownify is a single-operator, stateless Model Context Protocol (MCP) server 
   - PDF, DOCX, XLSX, PPTX
   - Images (EXIF/metadata extraction without external vision LLMs)
   - Audio (speech transcription via `markitdown[all]`, requires network speech recognition)
-- **Convert web content to Markdown** (public `http(s)` URLs with SSRF protection on every redirect hop):
+- **Convert web content to Markdown** (public `http(s)` URLs with hop-by-hop SSRF validation and connect-time IP pinning):
   - General webpages and hosted documents (PDF, DOCX, XLSX, PPTX, images, etc.)
   - YouTube video transcripts
   - Bing search results
-- **Convert public Git repositories to Markdown** via Repomix (`http(s)` URL or GitHub `owner/repo` shorthand, with optional branch/tag/commit and Tree-sitter `--compress`)
+- **Convert public Git repositories to Markdown** via Repomix (`http(s)` URL or GitHub `owner/repo` shorthand with SSRF-validated proxy-pinned connections, optional branch/tag/commit, and Tree-sitter `--compress`)
 - **Retrieve existing Markdown files** (`.md` / `.markdown`, case-insensitive, verbatim UTF-8 + resolved `realpath`)
 - **Cross-provider MCP alignment** (Anthropic Claude, Google Gemini, OpenAI ChatGPT / Agents SDK):
   - Complete explicit `ToolAnnotations`, top-level `Tool.title`, server `instructions`, `Implementation` metadata, and static `cacheHints`

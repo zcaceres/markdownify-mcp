@@ -23,6 +23,7 @@ export type ResolveHost = (
 export type FetchWebUrl = (
 	url: WebUrl,
 	limits: { readonly timeoutMs: number; readonly maxBytes: number },
+	pinnedAddresses?: readonly ResolvedAddress[],
 ) => Promise<Result<FetchedResponse, FetchError>>;
 
 export type StageTempFile = (

@@ -46,6 +46,12 @@ Scenario: Hostname resolving to a private IP or failing DNS is refused before fe
   Given a public hostname resolves to a private IP or fails DNS lookup
   When the server validates the Web URL
   Then it refuses the request without contacting the network (D14, I1)
+
+@WU-2 @D14 @I1
+Scenario: Outbound HTTP(S) connections pin to the DNS-validated IP address
+  Given a Web URL hostname passes DNS validation with public IP address(es)
+  When the server fetches that hop
+  Then it dials only the validated public IP address(es) without performing a second DNS lookup (D14, I1)
 ```
 
 ## 2. Fetch & follow redirects

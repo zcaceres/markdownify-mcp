@@ -43,11 +43,17 @@ Scenario: Unsafe branch, tag, or commit ref syntax is refused while valid refs a
 ## 2. Validate destination (SSRF)
 
 ```gherkin
-@GR-4 @D8 @I1
+@GR-4 @D8 @D14 @I1
 Scenario: Explicit http(s) repository URLs targeting localhost, private IPs, or DNS resolving to private IPs are refused
   Given an MCP Client passes an explicit http(s) Git Repository URL pointing to localhost, a private/reserved IP, a hostname resolving to a private/reserved IP, or an unresolvable host
   When the server validates the destination
-  Then it refuses the request before invoking repomix (D8, I1)
+  Then it refuses the request before invoking repomix (D8, D14, I1)
+
+@GR-4 @D14 @I1
+Scenario: Outbound repomix/git connections are validated and IP-pinned through an ephemeral loopback proxy
+  Given an MCP Client converts a Git Repository over http(s) or GitHub shorthand
+  When the server invokes repomix
+  Then outbound TCP connections from repomix/git route through an ephemeral authenticated loopback proxy that resolves DNS once per host, blocks private/reserved IPs (including after redirects), and dials only the validated public IP (D14, I1)
 ```
 
 ## 3. Invoke `repomix` within resource bounds

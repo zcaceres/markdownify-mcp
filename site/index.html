@@ -721,10 +721,11 @@ bun run build</code></pre>
 								<h3 class="callout-title">Fail-closed by default, never silent.</h3>
 							</div>
 							<p class="callout-text">
-								Validates every Web URL redirect hop against private IPv4/IPv6 ranges, resolves
-								local file paths via <code>realpath</code> against <code>MD_ALLOWED_PATHS</code>,
-								blocks local file tools in HTTP mode until configured, and enforces
-								<code>Host</code>/<code>Origin</code> 403 checks.
+								Validates every Web URL redirect hop and pins outbound HTTP(S) and Git connections
+								to validated public IPv4/IPv6 addresses, resolves local file paths via
+								<code>realpath</code> against <code>MD_ALLOWED_PATHS</code>, blocks local file tools
+								in HTTP mode until configured, and enforces <code>Host</code>/<code>Origin</code>
+								403 checks.
 							</p>
 						</div>
 						<a
@@ -742,8 +743,10 @@ bun run build</code></pre>
 							<span class="rule-marker">SSRF</span>
 							<span>
 								Non-<code>http(s)</code> schemes and loopback, link-local, RFC1918, and reserved
-								IPv4/IPv6 addresses are rejected on the initial URL and every redirect hop. Non-2xx
-								responses and unconverted raw HTML JS shells fail cleanly.
+								IPv4/IPv6 addresses are rejected on the initial URL and every redirect hop, with
+								connect-time IP pinning on Web URL fetches and proxy-pinned outbound TCP connections
+								for Git repositories to prevent DNS rebinding. Non-2xx responses and unconverted raw
+								HTML JS shells fail cleanly.
 							</span>
 						</li>
 						<li>

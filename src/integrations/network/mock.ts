@@ -48,6 +48,7 @@ export type NetworkMock = {
 	readonly setDns: (hostname: string, addresses: readonly string[]) => void;
 	readonly failDns: (hostname: string) => void;
 	readonly fetchCount: () => number;
+	readonly lastPinnedAddresses: () => readonly ResolvedAddress[] | undefined;
 };
 
 export const createNetworkMock = (clock?: ClockMock): NetworkMock => {
@@ -55,6 +56,7 @@ export const createNetworkMock = (clock?: ClockMock): NetworkMock => {
 	const latencies = new Map<string, number>();
 	const dnsRecords = new Map<string, DnsOutcome>();
 	let fetches = 0;
+	let lastPinned: readonly ResolvedAddress[] | undefined;
 
 	return {
 		stub: (url, status, body) => {
@@ -107,6 +109,7 @@ export const createNetworkMock = (clock?: ClockMock): NetworkMock => {
 			dnsRecords.set(hostname.toLowerCase(), { kind: "failure" });
 		},
 		fetchCount: () => fetches,
+		lastPinnedAddresses: () => lastPinned,
 		resolveHost: async (
 			hostname: string,
 		): Promise<Result<readonly ResolvedAddress[], string>> => {
@@ -122,8 +125,10 @@ export const createNetworkMock = (clock?: ClockMock): NetworkMock => {
 		fetchWebUrl: async (
 			url: WebUrl,
 			limits: { readonly timeoutMs: number; readonly maxBytes: number },
+			pinnedAddresses?: readonly ResolvedAddress[],
 		): Promise<Result<FetchedResponse, FetchError>> => {
 			fetches++;
+			lastPinned = pinnedAddresses;
 			const delayMs = latencies.get(url) ?? 0;
 			if (delayMs > limits.timeoutMs) {
 				clock?.advance({ ms: limits.timeoutMs });

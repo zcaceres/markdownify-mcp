@@ -14,9 +14,9 @@ The designs, flows, tickets and documents behind this journey, from its design s
 ## Shape
 
 An **MCP Client** calls `webpage-to-markdown`, `youtube-to-markdown`, or `bing-search-to-markdown` with a **Web URL**.
-The server validates the request and the URL (and every redirect hop) against SSRF rules via DNS lookup, fetches the
-remote resource with manual redirects while enforcing HTTP 2xx status, timeout, and download size bounds, then either
-passes canonical YouTube/Bing URLs straight to `markitdown` or infers a file extension and stages the downloaded bytes
+The server validates the request and the URL (and every redirect hop) against SSRF rules via DNS lookup, pins outbound
+HTTP(S) connections to the validated public IP(s) (`D14, I1`), fetches the remote resource with manual redirects while
+enforcing HTTP 2xx status, timeout, and download size bounds, then either passes canonical YouTube/Bing URLs straight to `markitdown` or infers a file extension and stages the downloaded bytes
 into a private **Temporary File**. `markitdown` converts the input via `execFile` within a timeout and buffer limit,
 the **Temporary File** is always cleaned up, unconverted raw HTML is rejected while empty exit-0 output is allowed, and
 the server returns a derived **Markdown Result** (`text` only) or a structured MCP tool error (`isError: true`).

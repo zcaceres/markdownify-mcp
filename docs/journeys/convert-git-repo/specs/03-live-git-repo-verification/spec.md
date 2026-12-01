@@ -11,7 +11,7 @@ Wire the real `repomix` CLI into the live harness (`src/integrations/repomix/liv
 **Convert Git Repository** end-to-end against real DNS and the real `repomix` binary (**D3, D11, D28, D29, D31, I1,
 I3**):
 
-1. Implement `createLiveRepomix(projectRoot)` using `execFile` (`I3`), `resolveRepomixPath(projectRoot)`, 100 MB stdout
+1. Implement `createLiveRepomix(projectRoot)` using `execFile` (`I3`), `resolveRepomixPath(projectRoot)`, `withPinnedGitProxy()` (`src/shared/pinned-proxy.ts`, `D14, I1`), 100 MB stdout
    buffer (`D7`), and `timeout: timeoutMs` (`D28`), mapping `ENOENT`, timeout (`killed`/`ETIMEDOUT`), and non-zero
    stderr/failures to `RepomixError`.
 2. Add offline live-adapter unit tests in `src/integrations/live.test.ts` (`REPOMIX_PATH` missing → `missing`, real
