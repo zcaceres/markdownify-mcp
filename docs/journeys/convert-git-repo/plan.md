@@ -17,8 +17,9 @@ An **MCP Client** calls `git-repo-to-markdown` with `{ url, branch?, compress? }
 arguments (`D8`), validates the **Git Repository** identifier (public `http(s)` URL without embedded credentials,
 `D29`, or GitHub `owner/repo` shorthand; rejecting `file://`, `ssh://`, scp-style SSH, shell metacharacters, and flag
 injection, `I1, I3`) and optional branch/tag/commit ref (`I3`), validates DNS on explicit `http(s)` URLs against SSRF
-rules (`I1`), parses `MD_REPOMIX_TIMEOUT_MS` (120s default, `D7, D28`), invokes `repomix` via `execFile` (`I3`) with a
-100 MB stdout buffer (`D7`), rejects empty or whitespace-only output (`D30`), formats missing/timeout/non-zero failures
+rules (`D14, I1`), parses `MD_REPOMIX_TIMEOUT_MS` (120s default, `D7, D28`), invokes `repomix` via `execFile` (`I3`)
+routed through an ephemeral authenticated loopback proxy that validates and IP-pins every outbound TCP connection
+(`D14, I1`) with a 100 MB stdout buffer (`D7`), rejects empty or whitespace-only output (`D30`), formats missing/timeout/non-zero failures
 cleanly (`D31`), and returns a derived **Markdown Result** (`text` only, `D5`) or a structured MCP tool error
 (`isError: true`, `D8`), remaining available in HTTP mode even when `MD_ALLOWED_PATHS` is unset (`D6, D9`).
 

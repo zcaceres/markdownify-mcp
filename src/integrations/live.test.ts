@@ -5,8 +5,10 @@ import path from "node:path";
 import { parseLive, passedLive, runLive } from "../../cli/live.js";
 import { createSession } from "../../cli/session.js";
 import { createLiveWorld } from "../../cli/world.js";
+import { WebUrl } from "../web-conversion/nouns.js";
 import { createLiveFilesystem, statRealLocalFile } from "./filesystem/live.js";
 import { createLiveMarkitdown } from "./markitdown/live.js";
+import { createLiveNetwork } from "./network/live.js";
 import { createLiveRepomix } from "./repomix/live.js";
 
 const projectRoot = path.resolve(import.meta.dir, "../..");
@@ -336,5 +338,17 @@ describe("createLiveRepomix offline checks (GR-9, D28, D29, D31, I1, I3)", () =>
 		expect(await session.exec("repomix last-args")).toEqual([
 			"last args: (none)",
 		]);
+	});
+
+	test("createLiveNetwork refuses unpinned fetchWebUrl calls (D14, I1)", async () => {
+		const liveNet = createLiveNetwork();
+		const res = await liveNet.fetchWebUrl(WebUrl("https://example.com"), {
+			timeoutMs: 5_000,
+			maxBytes: 1024,
+		});
+		expect(res.ok).toBe(false);
+		if (res.ok) return;
+		expect(res.error.kind).toBe("network");
+		expect(res.error.reason).toContain("Refusing unpinned live fetch");
 	});
 });

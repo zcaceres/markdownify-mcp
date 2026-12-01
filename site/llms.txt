@@ -120,7 +120,7 @@ CLI flags take precedence over environment variables. Invalid flags or values fa
 
 ## Security Model
 
-- **SSRF protection:** Non-`http(s)` schemes and loopback, link-local, RFC1918, and reserved IPv4/IPv6 ranges are blocked on the initial URL and every redirect hop. Non-2xx responses and unconverted raw HTML JS shells fail cleanly.
+- **SSRF protection:** Non-`http(s)` schemes and loopback, link-local, RFC1918, and reserved IPv4/IPv6 ranges are blocked on the initial URL and every redirect hop, with connect-time IP pinning on Web URL fetches and proxy-pinned outbound TCP connections for Git repositories to prevent DNS rebinding. Non-2xx responses and unconverted raw HTML JS shells fail cleanly.
 - **Filesystem boundaries:** Local file tools require absolute or `~/` paths, resolve symlinks via `realpath` before existence checks, verify the target is a readable regular file, and fail closed if `MD_ALLOWED_PATHS` is empty or delimiter-only.
 - **HTTP transport:** No built-in authentication. Local file tools fail closed (`isError: true`) when `MD_ALLOWED_PATHS` is unset unless `--allow-unrestricted-paths` is explicitly set, while Web URL and Git repo tools remain available. Keep `--host=127.0.0.1` for local use or front with an authenticating reverse proxy and configure `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS`.
 

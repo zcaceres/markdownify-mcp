@@ -149,13 +149,14 @@ export function validateUrl(url: string): void {
 export async function validateUrlDestination(
 	url: string,
 	resolver: HostResolver = defaultHostResolver,
-): Promise<void> {
+): Promise<ResolvedAddress[]> {
 	validateUrl(url);
 
 	const parsed = new URL(url);
 	const hostname = normalizeHostname(parsed.hostname);
-	if (isIP(hostname) !== 0) {
-		return;
+	const ipFamily = isIP(hostname);
+	if (ipFamily !== 0) {
+		return [{ address: hostname, family: ipFamily }];
 	}
 
 	let addresses: ResolvedAddress[];
@@ -174,6 +175,8 @@ export async function validateUrlDestination(
 			throw new Error(`Fetching ${url} is potentially dangerous, aborting.`);
 		}
 	}
+
+	return addresses;
 }
 
 export function validateRepoUrl(repoUrl: string): void {

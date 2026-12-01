@@ -5,6 +5,7 @@ import type {
 	RepomixOutput,
 	RunRepomix,
 } from "../../git-repo-conversion/ports.js";
+import { withPinnedGitProxy } from "../../shared/pinned-proxy.js";
 import { err, ok, type Result } from "../../shared/types.js";
 import { resolveRepomixPath } from "../../utils.js";
 
@@ -42,10 +43,13 @@ export const createLiveRepomix = (projectRoot: string): LiveRepomix => {
 			recordedArgs = [...args];
 			const repomixPath = resolveRepomixPath(projectRoot);
 			try {
-				const { stdout, stderr } = await execFileAsync(repomixPath, [...args], {
-					maxBuffer: 100 * 1024 * 1024, // 100 MB (D7)
-					timeout: timeoutMs,
-				});
+				const { stdout, stderr } = await withPinnedGitProxy((proxyEnv) =>
+					execFileAsync(repomixPath, [...args], {
+						maxBuffer: 100 * 1024 * 1024, // 100 MB (D7)
+						timeout: timeoutMs,
+						env: { ...process.env, ...proxyEnv },
+					}),
+				);
 				return ok({ stdout, stderr });
 			} catch (error: unknown) {
 				const code = getStringProp(error, "code");

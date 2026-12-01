@@ -143,12 +143,16 @@ describe("isPrivateOrReservedIp", () => {
 });
 
 describe("validateUrlDestination", () => {
-	test("accepts hostnames resolving to public addresses", async () => {
+	test("returns validated public addresses for hostnames and IP literals (D14)", async () => {
 		await expect(
 			validateUrlDestination("https://public.example", async () => [
 				{ address: "93.184.216.34", family: 4 },
 			]),
-		).resolves.toBeUndefined();
+		).resolves.toEqual([{ address: "93.184.216.34", family: 4 }]);
+
+		await expect(
+			validateUrlDestination("https://93.184.216.34/doc"),
+		).resolves.toEqual([{ address: "93.184.216.34", family: 4 }]);
 	});
 
 	test("rejects hostnames resolving to private, loopback, or metadata IPs", async () => {

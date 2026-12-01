@@ -94,35 +94,43 @@ test(
 	async () => {
 		const testUrl = "https://93.184.216.34";
 		const html = "<h1>Example Domain</h1>";
-		const mockFetch = mock(() =>
-			Promise.resolve({
+		const originalPinnedFetch = Markdownify["_pinnedFetch"];
+		Markdownify["_pinnedFetch"] = mock(async () => ({
+			ok: true as const,
+			value: {
 				status: 200,
-				arrayBuffer: () =>
-					Promise.resolve(new TextEncoder().encode(html).buffer),
-			}),
-		);
-		global.fetch = mockFetch as any;
+				body: new TextEncoder().encode(html),
+				contentType: "text/html",
+			},
+		})) as any;
 
-		const result = await Markdownify.toMarkdown({ url: testUrl });
+		try {
+			const result = await Markdownify.toMarkdown({ url: testUrl });
 
-		expect(result).toBeDefined();
-		expect(result.text).toContain("# Example Domain");
+			expect(result).toBeDefined();
+			expect(result.text).toContain("# Example Domain");
+		} finally {
+			Markdownify["_pinnedFetch"] = originalPinnedFetch;
+		}
 	},
 	conversionTimeout,
 );
 
 test("Markdownify.toMarkdown stores fetched URL content in a private random temp path and cleans up", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	const testUrl = "https://93.184.216.34";
 	const html = "<h1>Private Temp Path</h1>";
 	let observedInputPath = "";
 
-	global.fetch = mock(() =>
-		Promise.resolve({
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 200,
-			arrayBuffer: () => Promise.resolve(new TextEncoder().encode(html).buffer),
-		}),
-	) as any;
+			body: new TextEncoder().encode(html),
+			contentType: "text/html",
+		},
+	})) as any;
 
 	Markdownify["_markitdown"] = mock(async (inputPath: string) => {
 		observedInputPath = inputPath;
@@ -142,20 +150,23 @@ test("Markdownify.toMarkdown stores fetched URL content in a private random temp
 		expect(fs.existsSync(path.dirname(observedInputPath))).toBe(false);
 	} finally {
 		Markdownify["_markitdown"] = originalMarkitdown;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 	}
 });
 
 test("Markdownify.toMarkdown cleans up temp directory when _markitdown throws", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	let observedInputPath = "";
 
-	global.fetch = mock(() =>
-		Promise.resolve({
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 200,
-			arrayBuffer: () =>
-				Promise.resolve(new TextEncoder().encode("<p>boom</p>").buffer),
-		}),
-	) as any;
+			body: new TextEncoder().encode("<p>boom</p>"),
+			contentType: "text/html",
+		},
+	})) as any;
 
 	Markdownify["_markitdown"] = mock(async (inputPath: string) => {
 		observedInputPath = inputPath;
@@ -170,38 +181,40 @@ test("Markdownify.toMarkdown cleans up temp directory when _markitdown throws", 
 		expect(fs.existsSync(path.dirname(observedInputPath))).toBe(false);
 	} finally {
 		Markdownify["_markitdown"] = originalMarkitdown;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 	}
 });
 
 test("Markdownify.toMarkdown rejects SSRF URLs and redirects to private targets before fetching", async () => {
-	const mockFetch = mock(() =>
-		Promise.resolve({
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
+	const mockFetch = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 302,
-			headers: {
-				get: (name: string) =>
-					name.toLowerCase() === "location"
-						? "http://[::ffff:7f00:1]:8080/secret"
-						: null,
-			},
-			body: { cancel: () => Promise.resolve() },
-		}),
-	);
-	global.fetch = mockFetch as any;
+			body: new Uint8Array(),
+			location: "http://[::ffff:7f00:1]:8080/secret",
+		},
+	}));
+	Markdownify["_pinnedFetch"] = mockFetch as any;
 
-	await expect(
-		Markdownify.toMarkdown({ url: "http://[::1]:8080/metadata" }),
-	).rejects.toThrow("potentially dangerous");
-	expect(mockFetch).toHaveBeenCalledTimes(0);
+	try {
+		await expect(
+			Markdownify.toMarkdown({ url: "http://[::1]:8080/metadata" }),
+		).rejects.toThrow("potentially dangerous");
+		expect(mockFetch).toHaveBeenCalledTimes(0);
 
-	await expect(
-		Markdownify.toMarkdown({ url: "http://localhost:8080/metadata" }),
-	).rejects.toThrow("potentially dangerous");
-	expect(mockFetch).toHaveBeenCalledTimes(0);
+		await expect(
+			Markdownify.toMarkdown({ url: "http://localhost:8080/metadata" }),
+		).rejects.toThrow("potentially dangerous");
+		expect(mockFetch).toHaveBeenCalledTimes(0);
 
-	await expect(
-		Markdownify.toMarkdown({ url: "https://93.184.216.34/start" }),
-	).rejects.toThrow("potentially dangerous");
-	expect(mockFetch).toHaveBeenCalledTimes(1);
+		await expect(
+			Markdownify.toMarkdown({ url: "https://93.184.216.34/start" }),
+		).rejects.toThrow("potentially dangerous");
+		expect(mockFetch).toHaveBeenCalledTimes(1);
+	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
+	}
 });
 
 test("Markdownify.get retrieves existing Markdown file", async () => {
@@ -457,17 +470,26 @@ test("Markdownify.fromRepo compress works on a multi-file repo", async () => {
 test("Markdownify.toMarkdown passes a YouTube watch URL directly to markitdown", async () => {
 	const testUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 	const originalValidate = Markdownify["_validateUrlDestination"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	const originalMarkitdown = Markdownify["_markitdown"];
 	let receivedArg: string | undefined;
+	let observedSkipBody: boolean | undefined;
 
-	Markdownify["_validateUrlDestination"] = mock(async () => {}) as any;
-	global.fetch = mock(() =>
-		Promise.resolve({
-			status: 200,
-			headers: { get: () => null },
-			body: { cancel: () => Promise.resolve() },
-			arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
-		}),
+	Markdownify["_validateUrlDestination"] = mock(async () => [
+		{ address: "142.250.80.46", family: 4 },
+	]) as any;
+	Markdownify["_pinnedFetch"] = mock(
+		async (
+			_url: string,
+			_pinned: readonly { address: string; family: number }[],
+			opts: { skipBody?: boolean },
+		) => {
+			observedSkipBody = opts.skipBody;
+			return {
+				ok: true as const,
+				value: { status: 200, body: new Uint8Array() },
+			};
+		},
 	) as any;
 	Markdownify["_markitdown"] = mock(async (arg: string) => {
 		receivedArg = arg;
@@ -478,9 +500,11 @@ test("Markdownify.toMarkdown passes a YouTube watch URL directly to markitdown",
 		await Markdownify.toMarkdown({ url: testUrl });
 	} finally {
 		Markdownify["_validateUrlDestination"] = originalValidate;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		Markdownify["_markitdown"] = originalMarkitdown;
 	}
 
+	expect(observedSkipBody).toBe(true);
 	expect(receivedArg).toBe(testUrl);
 });
 
@@ -488,26 +512,24 @@ test("Markdownify.toMarkdown resolves a youtu.be redirect before passing URL to 
 	const shortUrl = "https://youtu.be/dQw4w9WgXcQ";
 	const resolvedUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 	const originalValidate = Markdownify["_validateUrlDestination"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	const originalMarkitdown = Markdownify["_markitdown"];
 	let receivedArg: string | undefined;
 
-	Markdownify["_validateUrlDestination"] = mock(async () => {}) as any;
-	global.fetch = mock((url: string) => {
+	Markdownify["_validateUrlDestination"] = mock(async () => [
+		{ address: "142.250.80.46", family: 4 },
+	]) as any;
+	Markdownify["_pinnedFetch"] = mock(async (url: string) => {
 		if (url === shortUrl) {
-			return Promise.resolve({
-				status: 303,
-				headers: {
-					get: (h: string) => (h === "location" ? resolvedUrl : null),
-				},
-				body: { cancel: () => Promise.resolve() },
-			});
+			return {
+				ok: true as const,
+				value: { status: 303, body: new Uint8Array(), location: resolvedUrl },
+			};
 		}
-		return Promise.resolve({
-			status: 200,
-			headers: { get: () => null },
-			body: { cancel: () => Promise.resolve() },
-			arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
-		});
+		return {
+			ok: true as const,
+			value: { status: 200, body: new Uint8Array() },
+		};
 	}) as any;
 	Markdownify["_markitdown"] = mock(async (arg: string) => {
 		receivedArg = arg;
@@ -518,6 +540,7 @@ test("Markdownify.toMarkdown resolves a youtu.be redirect before passing URL to 
 		await Markdownify.toMarkdown({ url: shortUrl });
 	} finally {
 		Markdownify["_validateUrlDestination"] = originalValidate;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		Markdownify["_markitdown"] = originalMarkitdown;
 	}
 
@@ -527,17 +550,18 @@ test("Markdownify.toMarkdown resolves a youtu.be redirect before passing URL to 
 test("Markdownify.toMarkdown still downloads non-allowlisted URLs to a private temp file", async () => {
 	const testUrl = "https://93.184.216.34/page";
 	const html = "<h1>Example Domain</h1>";
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	const originalMarkitdown = Markdownify["_markitdown"];
 	let receivedArg: string | undefined;
 
-	global.fetch = mock(() =>
-		Promise.resolve({
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 200,
-			headers: { get: () => null },
-			body: null,
-			arrayBuffer: () => Promise.resolve(new TextEncoder().encode(html).buffer),
-		}),
-	) as any;
+			body: new TextEncoder().encode(html),
+			contentType: "text/html",
+		},
+	})) as any;
 	Markdownify["_markitdown"] = mock(async (arg: string) => {
 		receivedArg = arg;
 		return "# Example Domain";
@@ -546,11 +570,60 @@ test("Markdownify.toMarkdown still downloads non-allowlisted URLs to a private t
 	try {
 		await Markdownify.toMarkdown({ url: testUrl });
 	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		Markdownify["_markitdown"] = originalMarkitdown;
 	}
 
 	expect(receivedArg).not.toBe(testUrl);
 	expect(receivedArg).toContain("markdown_output_");
+});
+
+test("Markdownify.toMarkdown passes validated DNS addresses directly to _pinnedFetch (D14, I1)", async () => {
+	const originalValidate = Markdownify["_validateUrlDestination"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
+	const originalMarkitdown = Markdownify["_markitdown"];
+	const observedPinned: Array<{
+		url: string;
+		addresses: readonly { address: string; family: number }[];
+	}> = [];
+
+	Markdownify["_validateUrlDestination"] = mock(async () => [
+		{ address: "93.184.216.34", family: 4 },
+	]) as any;
+	Markdownify["_pinnedFetch"] = mock(
+		async (
+			url: string,
+			addresses: readonly { address: string; family: number }[],
+		) => {
+			observedPinned.push({ url, addresses });
+			return {
+				ok: true as const,
+				value: {
+					status: 200,
+					body: new TextEncoder().encode("<h1>Pinned</h1>"),
+					contentType: "text/html",
+				},
+			};
+		},
+	) as any;
+	Markdownify["_markitdown"] = mock(async () => "# Pinned") as any;
+
+	try {
+		const res = await Markdownify.toMarkdown({
+			url: "https://rebind.example/doc",
+		});
+		expect(res).toEqual({ text: "# Pinned" });
+		expect(observedPinned).toEqual([
+			{
+				url: "https://rebind.example/doc",
+				addresses: [{ address: "93.184.216.34", family: 4 }],
+			},
+		]);
+	} finally {
+		Markdownify["_validateUrlDestination"] = originalValidate;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
+		Markdownify["_markitdown"] = originalMarkitdown;
+	}
 });
 
 test("Markdownify.toMarkdown handles error from _markitdown method", async () => {
@@ -568,32 +641,35 @@ test("Markdownify.toMarkdown handles error from _markitdown method", async () =>
 });
 
 test("Markdownify.toMarkdown rejects non-2xx HTTP responses with status code (D12)", async () => {
-	global.fetch = mock(() =>
-		Promise.resolve({
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 404,
-			headers: { get: () => null },
-			body: { cancel: () => Promise.resolve() },
-			arrayBuffer: () =>
-				Promise.resolve(new TextEncoder().encode("<h1>Not Found</h1>").buffer),
-		}),
-	) as any;
+			body: new Uint8Array(),
+		},
+	})) as any;
 
-	await expect(
-		Markdownify.toMarkdown({ url: "https://93.184.216.34/missing" }),
-	).rejects.toThrow("HTTP 404 fetching https://93.184.216.34/missing");
+	try {
+		await expect(
+			Markdownify.toMarkdown({ url: "https://93.184.216.34/missing" }),
+		).rejects.toThrow("HTTP 404 fetching https://93.184.216.34/missing");
+	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
+	}
 });
 
 test("Markdownify.toMarkdown normalizes whitespace-only exit-0 output to empty string (D16)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
-	global.fetch = mock(() =>
-		Promise.resolve({
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 200,
-			headers: { get: () => null },
-			body: null,
-			arrayBuffer: () =>
-				Promise.resolve(new TextEncoder().encode("<div></div>").buffer),
-		}),
-	) as any;
+			body: new TextEncoder().encode("<div></div>"),
+			contentType: "text/html",
+		},
+	})) as any;
 	Markdownify["_markitdown"] = mock(async () => "   \n\t  ") as any;
 
 	try {
@@ -603,34 +679,35 @@ test("Markdownify.toMarkdown normalizes whitespace-only exit-0 output to empty s
 		expect(result).toEqual({ text: "" });
 	} finally {
 		Markdownify["_markitdown"] = originalMarkitdown;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 	}
 });
 
 test("Markdownify.toMarkdown allows 10 redirect hops and rejects an 11th redirect (D13)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	Markdownify["_markitdown"] = mock(async () => "# Hop 10") as any;
 	let hops = 0;
-	global.fetch = mock((url: string) => {
+	Markdownify["_pinnedFetch"] = mock(async (url: string) => {
 		if (hops < 10) {
 			hops++;
-			return Promise.resolve({
-				status: 302,
-				headers: {
-					get: (name: string) =>
-						name.toLowerCase() === "location"
-							? `https://93.184.216.34/hop-${hops}`
-							: null,
+			return {
+				ok: true as const,
+				value: {
+					status: 302,
+					body: new Uint8Array(),
+					location: `https://93.184.216.34/hop-${hops}`,
 				},
-				body: { cancel: () => Promise.resolve() },
-			});
+			};
 		}
-		return Promise.resolve({
-			status: 200,
-			headers: { get: () => "text/html" },
-			body: null,
-			arrayBuffer: () =>
-				Promise.resolve(new TextEncoder().encode(`<h1>${url}</h1>`).buffer),
-		});
+		return {
+			ok: true as const,
+			value: {
+				status: 200,
+				body: new TextEncoder().encode(`<h1>${url}</h1>`),
+				contentType: "text/html",
+			},
+		};
 	}) as any;
 
 	try {
@@ -641,26 +718,22 @@ test("Markdownify.toMarkdown allows 10 redirect hops and rejects an 11th redirec
 		expect(hops).toBe(10);
 	} finally {
 		Markdownify["_markitdown"] = originalMarkitdown;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 	}
 });
 
 test("Markdownify.toMarkdown infers temp file extension from Content-Type on extensionless URLs (D10, D15)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	let receivedPath = "";
-	global.fetch = mock(() =>
-		Promise.resolve({
+	Markdownify["_pinnedFetch"] = mock(async () => ({
+		ok: true as const,
+		value: {
 			status: 200,
-			headers: {
-				get: (name: string) =>
-					name.toLowerCase() === "content-type"
-						? "application/pdf; charset=binary"
-						: null,
-			},
-			body: null,
-			arrayBuffer: () =>
-				Promise.resolve(new TextEncoder().encode("%PDF-1.7").buffer),
-		}),
-	) as any;
+			body: new TextEncoder().encode("%PDF-1.7"),
+			contentType: "application/pdf; charset=binary",
+		},
+	})) as any;
 	Markdownify["_markitdown"] = mock(async (inputPath: string) => {
 		receivedPath = inputPath;
 		return "# Inferred PDF";
@@ -674,62 +747,37 @@ test("Markdownify.toMarkdown infers temp file extension from Content-Type on ext
 		expect(receivedPath.endsWith(".pdf")).toBe(true);
 	} finally {
 		Markdownify["_markitdown"] = originalMarkitdown;
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 	}
 });
 
-test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES via Content-Length or stream (D13)", async () => {
+test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES (D13)", async () => {
 	const savedMax = process.env.MD_MAX_DOWNLOAD_BYTES;
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_MAX_DOWNLOAD_BYTES = "10";
-	let cancelled = false;
+	let observedMaxBytes: number | undefined;
 
 	try {
-		// 1. Content-Length exceeds limit
-		global.fetch = mock(() =>
-			Promise.resolve({
-				status: 200,
-				headers: {
-					get: (name: string) =>
-						name.toLowerCase() === "content-length" ? "50" : "text/html",
-				},
-				body: {
-					cancel: async () => {
-						cancelled = true;
-					},
-				},
-			}),
+		Markdownify["_pinnedFetch"] = mock(
+			async (
+				_url: string,
+				_pinned: readonly { address: string; family: number }[],
+				opts: { maxBytes: number },
+			) => {
+				observedMaxBytes = opts.maxBytes;
+				return {
+					ok: false as const,
+					error: { kind: "too-large" as const, maxBytes: opts.maxBytes },
+				};
+			},
 		) as any;
 
 		await expect(
 			Markdownify.toMarkdown({ url: "https://93.184.216.34/huge-header" }),
 		).rejects.toThrow("Download exceeded maximum size of 10 bytes");
-		expect(cancelled).toBe(true);
-
-		// 2. Streaming body exceeds limit without Content-Length
-		let readerCancelled = false;
-		let chunksSent = 0;
-		const stream = new ReadableStream<Uint8Array>({
-			pull(controller) {
-				chunksSent++;
-				controller.enqueue(new Uint8Array(6));
-				if (chunksSent >= 5) controller.close();
-			},
-			cancel() {
-				readerCancelled = true;
-			},
-		});
-		global.fetch = mock(() =>
-			Promise.resolve({
-				status: 200,
-				headers: { get: () => null },
-				body: stream,
-			}),
-		) as any;
-
-		await expect(
-			Markdownify.toMarkdown({ url: "https://93.184.216.34/huge-stream" }),
-		).rejects.toThrow("Download exceeded maximum size of 10 bytes");
-		expect(readerCancelled).toBe(true);
+		expect(observedMaxBytes).toBe(10);
 	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		if (savedMax === undefined) delete process.env.MD_MAX_DOWNLOAD_BYTES;
 		else process.env.MD_MAX_DOWNLOAD_BYTES = savedMax;
 	}
@@ -737,23 +785,26 @@ test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES vi
 
 test("Markdownify.toMarkdown enforces MD_FETCH_TIMEOUT_MS on fetch abort (D13)", async () => {
 	const savedTimeout = process.env.MD_FETCH_TIMEOUT_MS;
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_FETCH_TIMEOUT_MS = "50";
 
-	global.fetch = mock((_url: string, init?: { signal?: AbortSignal }) => {
-		return new Promise((_resolve, reject) => {
-			init?.signal?.addEventListener("abort", () => {
-				const abortErr = new Error("Aborted");
-				abortErr.name = "TimeoutError";
-				reject(abortErr);
-			});
-		});
-	}) as any;
+	Markdownify["_pinnedFetch"] = mock(
+		async (
+			_url: string,
+			_pinned: readonly { address: string; family: number }[],
+			opts: { timeoutMs: number },
+		) => ({
+			ok: false as const,
+			error: { kind: "timeout" as const, timeoutMs: opts.timeoutMs },
+		}),
+	) as any;
 
 	try {
 		await expect(
 			Markdownify.toMarkdown({ url: "https://93.184.216.34/stall" }),
 		).rejects.toThrow("Fetch timed out after 50ms");
 	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		if (savedTimeout === undefined) delete process.env.MD_FETCH_TIMEOUT_MS;
 		else process.env.MD_FETCH_TIMEOUT_MS = savedTimeout;
 	}
@@ -859,26 +910,18 @@ test("Markdownify.fromRepo rejects invalid MD_REPOMIX_TIMEOUT_MS before invoking
 
 test("Markdownify.toMarkdown reports fetch timeout when response body stalls past MD_FETCH_TIMEOUT_MS (WU-6, D13)", async () => {
 	const saved = process.env.MD_FETCH_TIMEOUT_MS;
+	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_FETCH_TIMEOUT_MS = "40";
-	global.fetch = mock((_url: string, init?: RequestInit) => {
-		const stream = new ReadableStream<Uint8Array>({
-			start(controller) {
-				controller.enqueue(new TextEncoder().encode("<html>partial"));
-				init?.signal?.addEventListener("abort", () => {
-					controller.error(
-						init.signal?.reason ??
-							new DOMException("The operation was aborted.", "TimeoutError"),
-					);
-				});
-			},
-		});
-		return Promise.resolve(
-			new Response(stream, {
-				status: 200,
-				headers: { "content-type": "text/html" },
-			}),
-		);
-	}) as any;
+	Markdownify["_pinnedFetch"] = mock(
+		async (
+			_url: string,
+			_pinned: readonly { address: string; family: number }[],
+			opts: { timeoutMs: number },
+		) => ({
+			ok: false as const,
+			error: { kind: "timeout" as const, timeoutMs: opts.timeoutMs },
+		}),
+	) as any;
 
 	try {
 		await expect(
@@ -887,6 +930,7 @@ test("Markdownify.toMarkdown reports fetch timeout when response body stalls pas
 			"Fetch timed out after 40ms for https://93.184.216.34/stalled-body",
 		);
 	} finally {
+		Markdownify["_pinnedFetch"] = originalPinnedFetch;
 		if (saved === undefined) delete process.env.MD_FETCH_TIMEOUT_MS;
 		else process.env.MD_FETCH_TIMEOUT_MS = saved;
 	}
