@@ -50,3 +50,22 @@ export const startupDiagnostics = (
 
 	return diagnostics;
 };
+
+/** Render CLI usage help for mcp-markdownify-server (D32). */
+export const formatServerUsage = (version: string): string =>
+	`mcp-markdownify-server v${version}
+
+Usage: mcp-markdownify-server [flags]
+
+Flags:
+  --transport <stdio|http>     MCP transport mode (default: stdio, env: MCP_TRANSPORT)
+  --http                       Shorthand for --transport=http
+  --host <addr>                HTTP bind host (default: 127.0.0.1, env: MCP_HOST)
+  --port <1..65535>            HTTP bind port (default: 3000, env: MCP_PORT)
+  --toolset <compact|classic>  Active MCP toolset (default: compact, env: MCP_TOOLSET)
+  --allow-unrestricted-paths   Opt out of HTTP fail-closed local file blocking (env: MCP_ALLOW_UNRESTRICTED_PATHS=true)
+  --help                       Show this help message
+  --version                    Show server version
+
+Both --flag=value and --flag value forms are accepted.
+`;

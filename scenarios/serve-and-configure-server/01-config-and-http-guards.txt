@@ -31,15 +31,34 @@ allowed-origins: https://app.example.com
 allow-unrestricted-paths: true
 toolset: compact
 
-# SC-2 (D2, D32): unknown CLI flags, positional args, bad transport, bad port, and empty host fail fast
+# SC-1 (D32): --http shorthand, space-separated --flag value forms, --help, and --version
+> serve config --http --host localhost --port 4124 --toolset classic
+transport: http
+host: localhost
+port: 4124
+allowed-hosts: mcp.example.com, localhost:4123
+allowed-origins: https://app.example.com
+allow-unrestricted-paths: false
+toolset: classic
+
+> serve config --help
+action: help
+
+> serve config --version
+action: version
+
+# SC-2 (D2, D32, D56): unknown CLI flags, missing flag values, positional args, bad transport/port/host, and invalid MD_* limits fail fast
 > serve config --transprot=http
-error: Unknown CLI argument "--transprot=http". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact
+error: Unknown CLI argument "--transprot=http". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version
 
 > serve config --allow-unrestricted
-error: Unknown CLI argument "--allow-unrestricted". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact
+error: Unknown CLI argument "--allow-unrestricted". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version
 
 > serve config extra-arg
-error: Unknown CLI argument "extra-arg". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact
+error: Unknown CLI argument "extra-arg". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version
+
+> serve config --port
+error: Missing value for CLI flag "--port".
 
 > serve config --transport=ws
 error: Unknown transport "ws". Supported values: stdio, http
@@ -49,6 +68,15 @@ error: Invalid port "0". Must be an integer between 1 and 65535.
 
 > serve config --host=
 error: Invalid host: must not be empty.
+
+> config set MD_FETCH_TIMEOUT_MS bad
+config MD_FETCH_TIMEOUT_MS = bad
+
+> serve config
+error: Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer
+
+> config clear MD_FETCH_TIMEOUT_MS
+config cleared MD_FETCH_TIMEOUT_MS
 
 # SC-4, SC-5, SC-6 (D1, D33, I5): HTTP routing (404/405) and Host/Origin validation (403) on loopback bind
 > reset

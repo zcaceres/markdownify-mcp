@@ -75,6 +75,19 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		);
 	});
 
+	test("rejects unrecognized tools/list pagination cursor with JSON-RPC -32602 (SC-3, D57)", async () => {
+		await withClient(async (client) => {
+			let caught: unknown;
+			try {
+				await client.listTools({ cursor: "unknown-cursor" });
+			} catch (error) {
+				caught = error;
+			}
+			expect(caught).toBeDefined();
+			expect((caught as { code?: number }).code).toBe(-32602);
+		});
+	});
+
 	test("returns concise single-line isError: true when tool arguments fail schema validation or include unknown keys (MC-5, D8, D52)", async () => {
 		await withClient(async (client) => {
 			const res = await client.callTool({
@@ -113,9 +126,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 			expect(serverInfo?.title).toBe("Markdownify MCP");
 			expect(serverInfo?.version).toBe("2.0.0");
 			expect(serverInfo?.description?.length ?? 0).toBeGreaterThan(20);
-			expect(serverInfo?.websiteUrl).toBe(
-				"https://github.com/zcaceres/markdownify-mcp",
-			);
+			expect(serverInfo?.websiteUrl).toBe("https://markdownify.zach.dev");
 
 			const instructions = client.getInstructions();
 			expect(instructions).toBeDefined();

@@ -1,4 +1,9 @@
-import { type CallToolRequest, Server } from "@modelcontextprotocol/server";
+import {
+	type CallToolRequest,
+	ProtocolError,
+	ProtocolErrorCode,
+	Server,
+} from "@modelcontextprotocol/server";
 import { validateGitRepoRequest } from "./git-repo-conversion/verbs.js";
 import {
 	HTTP_LOCAL_FILES_DISABLED_MESSAGE,
@@ -49,7 +54,14 @@ export function createServer(options: CreateServerOptions = {}) {
 		}
 	};
 
-	server.setRequestHandler("tools/list", async () => {
+	server.setRequestHandler("tools/list", async (request) => {
+		const cursor = request.params?.cursor;
+		if (cursor !== undefined) {
+			throw new ProtocolError(
+				ProtocolErrorCode.InvalidParams,
+				`Invalid cursor: ${cursor}`,
+			);
+		}
 		return {
 			tools: [...tools.toolsForToolset(toolset)],
 		};

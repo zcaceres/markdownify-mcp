@@ -13,9 +13,9 @@ invariants it cites. Scenarios that share an id make up one criterion.
 
 ## Steps
 
-1. **Parse Server Configuration.** The server parses CLI flags and `MCP_*` environment variables (CLI flags override env vars) and fails fast on invalid values or unknown CLI flags.
+1. **Parse Server Configuration & validate startup limits.** The server parses CLI flags (`--flag=value`, `--flag value`, `--http`, `--help`, `--version`) and `MCP_*` environment variables (CLI flags override env vars) and fails fast on invalid values, missing flag values, unknown CLI flags, or invalid `MD_*` conversion limit overrides (`D32`, `D56`).
 2. **Start transport & emit Startup Diagnostics.** The server selects `stdio` (default) or Streamable HTTP (`127.0.0.1:3000` default) and emits accurate Startup Diagnostics for File Access Policy and non-loopback binding.
-3. **Guard HTTP requests & serve stateless MCP.** Streamable HTTP routes `POST /mcp` and `POST /` exclusively, validates `Host` and `Origin` headers (HTTP 403), rejects non-POST methods (HTTP 405), and serves stateless MCP `tools/list` (active Toolset, defaulting to 4 `compact` tools) and `tools/call`.
+3. **Guard HTTP requests & serve stateless MCP.** Streamable HTTP routes `POST /mcp` and `POST /` exclusively, validates `Host` and `Origin` headers (HTTP 403), rejects non-POST methods (HTTP 405), and serves stateless MCP `tools/list` (active Toolset, defaulting to 4 `compact` tools, rejecting unrecognized `cursor` values with `-32602` per `D57`) and `tools/call`.
 4. **Verify packaged container runtime.** The Operator verifies the slim Docker image (`Dockerfile`) over MCP stdio via `bun run harness docker`.
 
 ## 1. Parse Server Configuration
@@ -27,17 +27,17 @@ Scenario: Default configuration selects stdio on 127.0.0.1:3000 with compact Too
   When the server parses Server Configuration
   Then transport is "stdio", host is "127.0.0.1", port is 3000, allowUnrestrictedPaths is false, and toolset is "compact" (D1, D2, D23, D51)
 
-@SC-1 @D2 @D6 @D23 @D51 @D53
-Scenario: CLI flags take precedence over MCP_* environment variables
-  Given MCP_TRANSPORT, MCP_HOST, MCP_PORT, MCP_ALLOWED_HOSTS, MCP_ALLOWED_ORIGINS, MCP_TOOLSET, and CLI flags --transport=, --host=, --port=, --allow-unrestricted-paths, --toolset=
-  When the server parses Server Configuration
-  Then CLI flag values override env vars, enum values (transport, toolset) are trimmed and lowercased with blank env fallback, and comma-separated host/origin lists are trimmed (D2, D23, D51, D53)
+@SC-1 @D2 @D6 @D23 @D32 @D51 @D53
+Scenario: CLI flags take precedence over MCP_* environment variables in both = and space-separated forms, with --http, --help, and --version
+  Given MCP_TRANSPORT, MCP_HOST, MCP_PORT, MCP_ALLOWED_HOSTS, MCP_ALLOWED_ORIGINS, MCP_TOOLSET, and CLI flags (--transport, --http, --host, --port, --allow-unrestricted-paths, --toolset, --help, --version)
+  When the server parses Server Configuration or startup action
+  Then CLI flag values (both --flag=value and --flag value, plus --http shorthand) override env vars, enum values (transport, toolset) are trimmed and lowercased with blank env fallback, comma-separated host/origin lists are trimmed, and --help / --version exit cleanly with usage or version output (D2, D23, D32, D51, D53)
 
-@SC-2 @D2 @D32
-Scenario: Invalid transport, port, empty host, or unknown CLI flags fail fast at startup
-  Given an Operator passes an unknown transport, out-of-range or non-numeric port, empty host, unknown flag (such as "--transprot=http" or "--allow-unrestricted"), or unexpected positional argument
-  When the server parses Server Configuration
-  Then startup fails fast with a clear configuration error (D32)
+@SC-2 @D2 @D13 @D28 @D32 @D56
+Scenario: Invalid transport, port, empty host, unknown/missing CLI flags, or invalid MD_* conversion limits fail fast at startup
+  Given an Operator passes an unknown transport, out-of-range or non-numeric port, empty host, unknown flag, missing space-separated flag value, unexpected positional argument, or an invalid non-empty MD_* conversion limit env var
+  When the server starts and validates Server Configuration and startup limits
+  Then startup fails fast with a clear configuration error on stderr and exit code 1 before serving tools/list (D13, D28, D32, D56)
 ```
 
 ## 2. Start transport & emit Startup Diagnostics
@@ -53,11 +53,11 @@ Scenario: HTTP Startup Diagnostics accurately reflect File Access Policy and non
 ## 3. Guard HTTP requests & serve stateless MCP
 
 ```gherkin
-@SC-3 @D1 @D3 @D8 @D51
-Scenario: MCP server exposes the active Toolset and returns structured errors on unknown tools or invalid arguments
+@SC-3 @D1 @D3 @D8 @D51 @D57
+Scenario: MCP server exposes the active Toolset, rejects invalid tools/list cursors with -32602, and returns structured errors on unknown tools or invalid arguments
   Given a connected MCP Client over stdio or Streamable HTTP
-  When the client calls tools/list and invokes an unknown tool or invalid argument type
-  Then tools/list returns the 4 compact tools by default (or all 11 classic tools when opted in per D3, D51) and invalid calls return concise single-line isError: true responses (D8, D51)
+  When the client calls tools/list (with or without an unrecognized cursor) and invokes an unknown tool or invalid argument type
+  Then tools/list returns the 4 compact tools by default (or all 11 classic tools when opted in per D3, D51), rejects any unrecognized cursor string with JSON-RPC -32602 (D57), and invalid calls return concise single-line isError: true responses (D8, D51)
 
 @SC-4 @D1 @D33
 Scenario: Streamable HTTP routes POST /mcp and POST / exclusively

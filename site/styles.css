@@ -733,6 +733,16 @@ code {
 	border-bottom: 1px solid var(--color-border);
 }
 
+.spec-row-link {
+	text-decoration: none;
+	color: inherit;
+	transition: background-color 120ms ease;
+}
+
+.spec-row-link:hover {
+	background-color: var(--color-surface-subtle, rgba(0, 122, 122, 0.05));
+}
+
 .spec-key {
 	width: 210px;
 	flex-shrink: 0;

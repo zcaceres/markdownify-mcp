@@ -64,4 +64,4 @@ _(None — all planned slices for Verify Across Form Factors are complete.)_
 ## Deferred
 
 - Headless browser / Playwright SPA rendering (out of scope per D1, D4).
-- Authenticated or paywalled Web URL testing (deferred under U5).
+- Authenticated or paywalled Web URL testing (out of scope per D59).

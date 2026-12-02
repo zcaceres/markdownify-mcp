@@ -12,6 +12,11 @@ export type ServerConfiguration = {
 	readonly toolset: Toolset;
 };
 
+export type ServerStartupAction =
+	| { readonly kind: "help" }
+	| { readonly kind: "version" }
+	| { readonly kind: "serve"; readonly config: ServerConfiguration };
+
 export type HttpGuardConfig = {
 	readonly host: string;
 	readonly allowedHosts: readonly string[];

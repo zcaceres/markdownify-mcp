@@ -100,12 +100,13 @@ Successful tool calls return full untruncated Markdown in both `content` text bl
 
 ## Configuration Flags & Environment Variables
 
-CLI flags take precedence over environment variables. Invalid flags or values fail fast at startup.
+CLI flags take precedence over environment variables and accept both `--flag=value` and `--flag value` forms (`--http` is shorthand for `--transport=http`). Invalid flags, missing flag values, invalid values, or invalid non-empty `MD_*` conversion limits fail fast at startup on stderr with exit code `1`. `tools/list` rejects unrecognized pagination `cursor` strings with JSON-RPC `-32602`.
 
-- `--transport=stdio|http` / `MCP_TRANSPORT` (default: `stdio`): Transport mode.
+- `--transport=stdio|http` / `--http` / `MCP_TRANSPORT` (default: `stdio`): Transport mode (`--http` is shorthand for `--transport=http`).
 - `--toolset=compact|classic` / `MCP_TOOLSET` (default: `compact`): Active toolset.
 - `--host=HOST` / `MCP_HOST` (default: `127.0.0.1`): HTTP bind address.
 - `--port=N` / `MCP_PORT` (default: `3000`): HTTP port (`1`–`65535`; ignored in stdio).
+- `--help` / `--version`: Print usage or version to stdout and exit `0`.
 - `MCP_ALLOWED_HOSTS` (env-only; default: loopback hosts when bound to loopback): Comma-separated allowed `Host` headers (HTTP 403 on mismatch).
 - `MCP_ALLOWED_ORIGINS` (env-only; default: loopback origins when bound to loopback): Comma-separated allowed `Origin` headers (HTTP 403 on mismatch).
 - `MD_ALLOWED_PATHS` (default: unset; unrestricted in stdio, fail-closed in HTTP): Path-delimiter-separated directories permitted for local reads after `~` expansion and `realpath` resolution.
@@ -141,4 +142,5 @@ CLI flags take precedence over environment variables. Invalid flags or values fa
 - [Env Vars & Limits](https://markdownify.zach.dev/#env)
 - [Paths & SSRF Model](https://markdownify.zach.dev/#security)
 - [v2.0 Migration](https://markdownify.zach.dev/#migration)
+- [More Projects](https://markdownify.zach.dev/#more-projects)
 - [README.md](https://github.com/zcaceres/markdownify-mcp/blob/main/README.md)

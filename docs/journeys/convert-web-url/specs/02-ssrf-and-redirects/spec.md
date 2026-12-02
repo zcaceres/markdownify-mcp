@@ -27,7 +27,7 @@ fetch-count controls on `src/integrations/network/mock.ts` and `cli/commands/net
 
 - `Content-Type` / pathname extension inference, YouTube/Bing pass-through, and unconverted raw HTML detection — waits for Slice 03 (`03-format-inference-and-passthrough`, WU-8, WU-9, WU-12).
 - Fetch timeout, `markitdown` timeout, 25 MB download size cap, and `MD_*` env var overrides (`MD_MAX_REDIRECTS`, etc.) — waits for Slice 04 (`04-timeouts-and-size-limits`, WU-6, WU-13).
-- Custom auth headers or cookies — deferred (U5).
+- Custom auth headers or cookies — out of scope (D59).
 
 ## Vocabulary
 
