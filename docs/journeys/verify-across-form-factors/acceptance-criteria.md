@@ -1,9 +1,9 @@
 # Verify Across Form Factors: Acceptance Criteria
 
 An **Operator** (including an AI coding agent verifying the server) runs `bun run harness e2e` to test Markdownify MCP
-end-to-end as a real **MCP Client** across all six supported **Form Factors** (`node-stdio`, `bun-stdio`, `local-http`,
-`docker-stdio`, `docker-http`, `npm-package`) against a curated real-world **Verification Corpus** and ad-hoc URL/file
-probes, producing a **Verification Report** with three-state outcomes and exit codes ([plan](plan.md)).
+end-to-end across all seven supported **Form Factors** (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`,
+`docker-http`, `npm-package`, `cli`) against a curated real-world **Verification Corpus** and ad-hoc URL/file probes,
+producing a **Verification Report** with three-state outcomes and exit codes ([plan](plan.md)).
 
 Rules that hold whichever journey is involved, and the decisions (D#), questions (U#) and invariants (I#) cited here,
 are in [`REQUIREMENTS.md`](../../../REQUIREMENTS.md). These criteria say what the **Operator** can do and see; they cite

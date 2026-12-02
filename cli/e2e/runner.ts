@@ -113,6 +113,19 @@ const executeCaseWithTimeout = async (
 	}
 	const invokedTool = mapToolToToolset(testCase.tool, toolset);
 
+	if (active.runCliCase) {
+		return active.runCliCase(invokedTool, expandedArgs, timeoutMs);
+	}
+	if (!active.client) {
+		return {
+			isError: true,
+			text: "",
+			hasOutputPath: false,
+			durationMs: Date.now() - started,
+			transportError: `Form Factor "${active.formFactor}" has no active client`,
+		};
+	}
+
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
 		const callPromise = active.client.callTool({
@@ -214,6 +227,9 @@ const checkToolsAndContracts = async (
 		.map((t) => t.name)
 		.sort();
 	const caseId = toolset === "compact" ? "tools-list-4" : "tools-list-11";
+	if (!active.client) {
+		return [];
+	}
 	try {
 		const listed = await active.client.listTools();
 		const actual = listed.tools.map((t) => t.name).sort();
@@ -353,12 +369,20 @@ export const runE2eHarness = async (
 		}
 
 		try {
-			// Always verify expected toolset and cross-provider MCP contracts on tools/list (D3, D51, VF-4, MC-8)
-			outcomes.push(...(await checkToolsAndContracts(active, options.toolset)));
+			if (active.runCliContractChecks) {
+				if (!options.adHoc) {
+					outcomes.push(...(await active.runCliContractChecks()));
+				}
+			} else {
+				// Always verify expected toolset and cross-provider MCP contracts on tools/list (D3, D51, VF-4, MC-8)
+				outcomes.push(
+					...(await checkToolsAndContracts(active, options.toolset)),
+				);
 
-			// Run HTTP transport/security guards on HTTP Form Factors (VF-4, D9, D33, I5)
-			if (!options.adHoc && active.runHttpGuardChecks) {
-				outcomes.push(...(await active.runHttpGuardChecks()));
+				// Run HTTP transport/security guards on HTTP Form Factors (VF-4, D9, D33, I5)
+				if (!options.adHoc && active.runHttpGuardChecks) {
+					outcomes.push(...(await active.runHttpGuardChecks()));
+				}
 			}
 
 			for (const testCase of cases) {

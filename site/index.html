@@ -134,6 +134,10 @@
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
 							<span>MCP Tools</span>
 						</a>
+						<a class="sidebar-link" href="#cli">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Standalone CLI</span>
+						</a>
 						<a class="sidebar-link" href="#http">
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
 							<span>Streamable HTTP</span>
@@ -821,11 +825,45 @@ bun run build</code></pre>
 					</ul>
 				</section>
 
-				<!-- 09 More Projects -->
-				<section id="more-projects" class="doc-section">
+				<!-- 09 Standalone CLI -->
+				<section id="cli" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
 							<span class="section-num">09</span>
+							<h2 class="section-title">Standalone CLI</h2>
+						</div>
+						<span class="section-meta">mcp-markdownify · pipeable stdout</span>
+					</div>
+
+					<p class="section-prose">
+						Run conversions directly from any terminal or shell script with
+						<code>mcp-markdownify</code> over the same shared domain core. Relative file paths
+						resolve against your working directory, <code>MD_ALLOWED_PATHS</code> matches MCP
+						<code>stdio</code> semantics, and <code>--json</code> emits structured payloads matching
+						MCP <code>structuredContent</code>.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">mcp-markdownify</span>
+							<button class="copy-btn" type="button" data-copy-btn data-copy-target="cli-cmd">
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="cli-cmd" class="terminal-pre"><code>mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+mcp-markdownify read ./README.md --json</code></pre>
+						</div>
+					</div>
+				</section>
+
+				<!-- 10 More Projects -->
+				<section id="more-projects" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">10</span>
 							<h2 class="section-title">More Projects</h2>
 						</div>
 						<span class="section-meta">MCP servers &amp; agent CLIs by zach.dev</span>

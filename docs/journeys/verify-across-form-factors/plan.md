@@ -15,8 +15,8 @@ The designs and existing code behind this journey, from its design session (2026
 
 An **Operator** (including a coding agent) runs `bun run harness e2e` with optional Form Factor, category, case, or
 ad-hoc `--url`/`--file` filters (**D37, D38, D40, D45**). The harness validates `corpus/manifest.json`, provisions each
-selected **Form Factor** (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`;
-**D37, D43**), connects a real MCP SDK client (`StdioClientTransport` or `StreamableHTTPClientTransport`), checks the active
+selected **Form Factor** (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`, `cli`;
+**D37, D43, D64**), connects a real MCP SDK client (`StdioClientTransport` or `StreamableHTTPClientTransport`) or invokes `node dist/cli.js`, checks the active
 **Toolset** (`compact` default or opt-in `classic`, **D3, D51**) plus HTTP security guards (**D9, D33, I5**), executes real-internet and real-binary **Verification Cases**
 with profile-aware contracts (`full` vs `slim-pdf`, **D4, D22, D42, D44**), classifies outcomes into `PASS`/`FAIL`/
 `BLOCKED` (**D39**), cleans up every spawned resource (**D45**), prints a text or JSON **Verification Report**, and
@@ -55,7 +55,7 @@ has a [spec](specs/).
    ([spec](specs/03-local-form-factors-and-corpus-runner/spec.md))
 4. **04-docker-and-npm-package-form-factors.** Implement `docker-stdio`, `docker-http` (slim `pdf` profile with `D22` checks and container HTTP `I5`/`D9`/`D33` guards), and `npm-package` (`npm pack` + temp install verifying `preinstall`/`uv sync` and `mcp-markdownify-server` bin, plus `--reuse-venv`). Covers VF-4, VF-7, VF-9, VF-10.
    ([spec](specs/04-docker-and-npm-package-form-factors/spec.md))
-5. **CI workflows (`.github/workflows/ci.yml` & `.github/workflows/e2e-live.yml`).** Offline PR CI runs `core`, `docker`, and `npm-package` Form Factor gates in parallel; weekly scheduled and `workflow_dispatch` live E2E runs the 6-Form-Factor matrix with `D41` exit code handling.
+5. **CI workflows (`.github/workflows/ci.yml` & `.github/workflows/e2e-live.yml`).** Offline PR CI runs `core` (`node-stdio`, `bun-stdio`, `local-http`, `cli`), `docker`, `npm-package`, and Node 22/24 smoke gates in parallel; weekly scheduled and `workflow_dispatch` live E2E runs the 7-Form-Factor matrix with `D41` exit code handling.
 
 ### Next
 

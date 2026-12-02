@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/mcp-markdownify-server.svg)](https://www.npmjs.com/package/mcp-markdownify-server)
 [![docs](https://img.shields.io/badge/docs-markdownify.zach.dev-007A7A.svg)](https://markdownify.zach.dev)
 
-Markdownify is a single-operator, stateless Model Context Protocol (MCP) server (built on MCP TypeScript SDK v2) that converts local files, web URLs, and public Git repositories to Markdown and retrieves existing Markdown files.
+Markdownify is a single-operator, stateless Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, web URLs, and public Git repositories to Markdown and retrieves existing Markdown files.
 
 **Docs:** [markdownify.zach.dev](https://markdownify.zach.dev) · **LLM-friendly docs:** [markdownify.zach.dev/llms.txt](https://markdownify.zach.dev/llms.txt)
 
@@ -60,6 +60,31 @@ Prerequisites:
    ```sh
    bun start
    ```
+
+## Usage as a Standalone CLI (`mcp-markdownify`)
+
+In addition to the MCP server (`mcp-markdownify-server`), the package ships a standalone local CLI (`mcp-markdownify` / `dist/cli.js`) over the same shared domain core:
+
+```sh
+# Convert a public webpage, YouTube video, Bing page, or hosted document
+mcp-markdownify web https://example.com
+
+# Convert a local file (relative paths resolve against cwd)
+mcp-markdownify file ./report.pdf
+
+# Convert a public Git repository with optional branch and Tree-sitter compression
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+
+# Retrieve an existing local Markdown file verbatim (or structured JSON with --json)
+mcp-markdownify read ./README.md
+mcp-markdownify read ./README.md --json
+
+# Use "--" before a filename starting with "-"
+mcp-markdownify file -- -report.pdf
+```
+
+- **Output contract:** Prints verbatim untruncated Markdown to `stdout` (exit `0`), or a single JSON line (`{"markdown":"..."}` / `{"path":"<realpath>","markdown":"..."}`) when `--json` is passed. Errors print a single concise line to `stderr` with empty `stdout` and exit `1`.
+- **Paths & limits:** Relative paths resolve against `process.cwd()`. `MD_ALLOWED_PATHS` matches MCP `stdio` semantics (unrestricted when unset, enforced after `realpath` when set, fail-closed if set empty/delimiter-only). Invalid `MD_*` conversion limits fail fast at startup.
 
 ## Usage with MCP Clients (stdio)
 
@@ -205,7 +230,7 @@ bun run harness docker             # Build and verify slim Docker container over
 
 ### Multi-Form-Factor End-to-End Verification
 
-Verify the server as a real MCP SDK client across all six Form Factors (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`) and both Toolsets (`classic` and `compact`):
+Verify Markdownify end-to-end across all seven Form Factors (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`, `cli`) and both MCP Toolsets (`classic` and `compact`):
 
 ```sh
 # Fast local stdio run across curated corpus categories with output previews
@@ -218,13 +243,13 @@ bun run harness e2e --form=node-stdio,bun-stdio,local-http --toolset=classic --c
 bun run harness e2e --form=node-stdio --tool=convert-web-url --url=https://www.iana.org/domains/reserved
 bun run harness e2e --form=node-stdio --tool=get-markdown-file --file=/path/to/README.md
 
-# Full 6-Form-Factor matrix (requires Docker daemon and outbound network)
+# Full 7-Form-Factor matrix (requires Docker daemon and outbound network)
 bun run harness e2e --all
 ```
 
 Exit codes: `0` = all passed, `1` = one or more `FAIL`s, `2` = zero `FAIL`s with one or more upstream `BLOCKED` targets (rate limits / bot walls).
 
-GitHub Actions runs offline 6-Form-Factor verification on every PR ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and full real-internet 6-Form-Factor verification weekly / on-demand ([`.github/workflows/e2e-live.yml`](.github/workflows/e2e-live.yml)).
+GitHub Actions runs offline 7-Form-Factor verification on every PR ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and full real-internet 7-Form-Factor verification weekly / on-demand ([`.github/workflows/e2e-live.yml`](.github/workflows/e2e-live.yml)).
 
 ### Updating Dependencies
 

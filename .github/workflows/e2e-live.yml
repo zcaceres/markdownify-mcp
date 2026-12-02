@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   e2e-live:
-    name: 6-Form-Factor Real-Internet Verification
+    name: 7-Form-Factor Real-Internet Verification
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -52,7 +52,7 @@ jobs:
       - name: Build
         run: bun run build
 
-      - name: Run 6-Form-Factor E2E Verification Corpus
+      - name: Run 7-Form-Factor E2E Verification Corpus
         id: e2e
         env:
           INPUT_TOOLSET: ${{ inputs.toolset || 'compact' }}
@@ -72,7 +72,7 @@ jobs:
           bun -e '
             const fs = require("node:fs");
             const report = JSON.parse(fs.readFileSync("e2e-live-report.json", "utf8"));
-            const summary = `### Live 6-Form-Factor E2E (${process.env.INPUT_TOOLSET})\n\n- **Total:** ${report.total}\n- **Pass:** ${report.passed}\n- **Fail:** ${report.failed}\n- **Blocked (upstream):** ${report.blocked}\n- **Exit code:** ${report.exitCode}\n`;
+            const summary = `### Live 7-Form-Factor E2E (${process.env.INPUT_TOOLSET})\n\n- **Total:** ${report.total}\n- **Pass:** ${report.passed}\n- **Fail:** ${report.failed}\n- **Blocked (upstream):** ${report.blocked}\n- **Exit code:** ${report.exitCode}\n`;
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
             console.log(summary);
             for (const o of report.outcomes) {

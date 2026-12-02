@@ -13,8 +13,9 @@ What each journey's users can do and see is in its acceptance criteria, which ci
 - **Retrieve Markdown File:** MCP Client retrieves an existing local Markdown File (`.md` or `.markdown`, case-insensitive) within Allowed Paths and receives its resolved path and verbatim UTF-8 text as a Markdown Result ([acceptance criteria](docs/journeys/retrieve-markdown-file/acceptance-criteria.md)).
 - **Convert Git Repository:** MCP Client converts a public remote Git Repository (`http(s)` URL or GitHub `owner/repo` shorthand, with optional branch/tag/commit and Tree-sitter compression) into a Markdown Result via `repomix` ([acceptance criteria](docs/journeys/convert-git-repo/acceptance-criteria.md)).
 - **Serve & Configure Server:** Operator configures and runs Markdownify MCP over `stdio`, stateless Streamable HTTP, or slim Docker, and MCP Client discovers the active Toolset (`compact` 4-tool default or opt-in `classic` 11-tool mode) and invokes tools under HTTP `Host`/`Origin` guards ([acceptance criteria](docs/journeys/serve-and-configure-server/acceptance-criteria.md)).
-- **Verify Across Form Factors:** Operator (or coding agent) verifies Markdownify MCP end-to-end as a real MCP Client across all six supported Form Factors (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`) and a curated real-world Verification Corpus (plus ad-hoc URL/file probes), producing a three-state Verification Report (`PASS`/`FAIL`/`BLOCKED`, exit `0`/`1`/`2`) ([acceptance criteria](docs/journeys/verify-across-form-factors/acceptance-criteria.md)).
+- **Verify Across Form Factors:** Operator (or coding agent) verifies Markdownify MCP end-to-end across all seven supported Form Factors (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`, `cli`) and a curated real-world Verification Corpus (plus ad-hoc URL/file probes), producing a three-state Verification Report (`PASS`/`FAIL`/`BLOCKED`, exit `0`/`1`/`2`) ([acceptance criteria](docs/journeys/verify-across-form-factors/acceptance-criteria.md)).
 - **Discover & Align MCP:** MCP Client discovers server identity, `instructions`, `cacheHints`, complete `ToolAnnotations`, rich tool descriptions, Gemini-safe schemas with strict runtime argument validation, typed `outputSchema`/`structuredContent`, and Operator-selectable `Toolset` (`compact` 4-tool default or opt-in `classic` 11-tool mode) across Anthropic, Google Gemini, and OpenAI hosts ([acceptance criteria](docs/journeys/discover-and-align-mcp/acceptance-criteria.md)).
+- **Run Standalone CLI:** CLI User invokes `mcp-markdownify` (`web`, `file`, `repo`, `read`, `--json`, `--help`, `--version`) from a terminal or script over the shared domain core with cwd-relative path resolution, `stdio`-matching `MD_ALLOWED_PATHS` policy, raw Markdown or `--json` stdout output (exit `0`), concise stderr errors (exit `1`), and `cli` Form Factor verification in `harness e2e` and CI ([acceptance criteria](docs/journeys/run-standalone-cli/acceptance-criteria.md)).
 
 ## Sources
 
@@ -37,6 +38,7 @@ noun marked _(derived)_ is computed from others, never stored, and its entry say
 
 - **MCP Client:** an AI agent, desktop app, or MCP-compatible caller that discovers and invokes tools over stdio or Streamable HTTP (D1, D2).
 - **Operator:** a developer, user, or container orchestrator that installs dependencies, configures flags/environment variables, and runs the server (D1, D2).
+- **CLI User:** a local human, shell script, or shell-based agent that invokes `mcp-markdownify` directly from a terminal for one-shot conversions or Markdown retrieval (D2, D58, D60, D62).
 
 ### Nouns
 
@@ -51,7 +53,7 @@ noun marked _(derived)_ is computed from others, never stored, and its entry say
 - **Toolset:** the active MCP tool catalog selected by Server Configuration — either `compact` (default, the 4 capability-aligned tools: `convert-web-url`, `convert-local-file`, `convert-git-repo`, `get-markdown-file`) or `classic` (opt-in `--toolset=classic` / `MCP_TOOLSET=classic`, the 11 format-specific tools per D3) (D3, D51).
 - **Startup Diagnostic** _(derived)_: an informational notice or warning emitted on HTTP server startup describing the active File Access Policy or non-loopback host binding (D5, D9, D23, D24, D33, D36).
 - **Temporary File:** a transient file written in a private random temp directory during Web URL download and deleted after conversion completes or fails (D5).
-- **Form Factor:** one of the six supported MCP runtime and packaging targets (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`), defined by its runtime, MCP transport, and Python dependency profile (`full` vs `slim-pdf`) (D4, D37, D44, D46).
+- **Form Factor:** one of the seven supported runtime and packaging targets (`node-stdio`, `bun-stdio`, `local-http`, `docker-stdio`, `docker-http`, `npm-package`, `cli`), defined by its runtime, transport or CLI surface, and Python dependency profile (`full` vs `slim-pdf`) (D4, D37, D44, D46, D58, D64).
 - **Verification Corpus:** the versioned manifest (`corpus/manifest.json`) and real binary fixtures (`src/sample-data/`) defining curated real-internet inputs and offline `local-binary` inputs (PDF, DOCX, XLSX, PPTX, JPG, MD; `audio-to-markdown` / `test.wav` is excluded from offline `local-binary` and verified separately when network speech recognition is available) (D38, D42, D44, D46).
 - **Verification Case:** a single input target in the Verification Corpus (or an ad-hoc CLI probe) specifying tool, arguments, category, per-profile expectations (`full` vs `slim-pdf`), and optional upstream `BLOCKED` matchers (D38, D39, D44, D46).
 - **Verification Report** _(derived)_: the structured summary of `PASS`, `FAIL`, and `BLOCKED` outcomes (across Verification Corpus categories plus `"ad-hoc"`, `"contract"`, and `"transport"` checks), durations, and diagnostics computed across executed Form Factors and Verification Cases, rendered as human-readable text or JSON (D39, D40, D41, D46, D54).
@@ -113,7 +115,7 @@ D#.
 - In `stdio` mode, Allowed Paths defaults to unrestricted when `MD_ALLOWED_PATHS` is unset (D6, D23).
 - In `http` mode, local file-input tools fail closed (`isError: true`) when `MD_ALLOWED_PATHS` is unset unless the Operator passes `--allow-unrestricted-paths` or `MCP_ALLOW_UNRESTRICTED_PATHS=true`, while Web URL and Git Repository tools remain available (D6, D9, D23).
 - When `MD_ALLOWED_PATHS` is explicitly set in the environment but parses to zero directories (empty, whitespace-only, or delimiter-only), local file-input tools fail closed with a structured configuration error (D8, D24).
-- Alongside `mcp-markdownify-server`, Markdownify MCP ships a standalone user-facing local CLI binary over the shared domain core and verifies it as a Form Factor in `harness e2e` and CI (D58, U6).
+- Alongside `mcp-markdownify-server`, Markdownify MCP ships the standalone `mcp-markdownify` local CLI binary (`web`, `file`, `repo`, `read`, `--json`, `--help`, `--version`) over the shared domain core — resolving relative paths against `process.cwd()`, matching `stdio` `MD_ALLOWED_PATHS` semantics, failing fast on misplaced/unknown flags or invalid `MD_*` limits, writing raw Markdown (or `--json`) to `stdout` (exit `0`) and concise errors to `stderr` (exit `1`), and verified as the `cli` Form Factor in `harness e2e` and CI (D58, D60, D61, D62, D63, D64).
 
 ## Non-Functional Requirements
 
@@ -169,7 +171,7 @@ for an undecided rule and will change with it.
 
 ### D2. System actors
 
-- **Decided (2026-11-25):** The system explicitly models two actors: **MCP Client** (discovers and invokes tools over stdio or Streamable HTTP) and **Operator** (installs dependencies, configures flags and environment variables, and runs the server).
+- **Decided (2026-12-01):** The system explicitly models three actors: **MCP Client** (discovers and invokes tools over stdio or Streamable HTTP), **Operator** (installs dependencies, configures flags and environment variables, and runs the server), and **CLI User** (local human, shell script, or shell-based agent invoking `mcp-markdownify` directly from a terminal; D58, D60, D62).
 
 ### D3. Stable 11-tool MCP surface
 
@@ -307,9 +309,9 @@ for an undecided rule and will change with it.
 
 - **Decided (2026-11-27):** Name the derived stderr messages emitted on HTTP server startup describing the active File Access Policy or non-loopback host binding **Startup Diagnostic** _(derived)_ in Terminology (`StartupDiagnostic`, `startupDiagnostics`, harness command `serve diagnostics`), replacing `StartupNotice` / `startupNotices` / `serve notices` (D5, D9, D23, D24, D33).
 
-### D37. End-to-end verification across all supported MCP form factors
+### D37. End-to-end verification across all supported runtime form factors
 
-- **Decided (2026-11-27):** Verify Markdownify MCP end-to-end as a real MCP Client across all six supported runtime form factors: `node-stdio` (`node dist/index.js`), `bun-stdio` (`bun dist/index.js`), `local-http` (`--transport=http` via `StreamableHTTPClientTransport`), `docker-stdio` (slim `Dockerfile` `pdf` profile over `StdioClientTransport`), `docker-http` (slim `Dockerfile` `pdf` profile with `--transport=http --host=0.0.0.0`), and `npm-package` (fresh install from a packed `npm pack` tarball).
+- **Decided (2026-12-01):** Verify Markdownify MCP end-to-end across all seven supported runtime form factors: six MCP form factors — `node-stdio` (`node dist/index.js`), `bun-stdio` (`bun dist/index.js`), `local-http` (`--transport=http` via `StreamableHTTPClientTransport`), `docker-stdio` (slim `Dockerfile` `pdf` profile over `StdioClientTransport`), `docker-http` (slim `Dockerfile` `pdf` profile with `--transport=http --host=0.0.0.0`), and `npm-package` (fresh install from a packed `npm pack` tarball) — plus the standalone `cli` form factor (`node dist/cli.js`, D58, D64).
 
 ### D38. Curated real-world verification corpus with ad-hoc CLI probes
 
@@ -341,7 +343,7 @@ for an undecided rule and will change with it.
 
 ### D45. Filterable E2E harness CLI and guaranteed resource cleanup
 
-- **Decided (2026-11-27):** `bun run harness e2e` supports selecting Form Factors (`--form=...`, or `--all` for all six), corpus categories (`--category=...`), individual cases (`--case=...`), ad-hoc probes (`--url=... --tool=...`, `--file=... --tool=...`), `--json`, `--preview` (showing truncated Markdown output previews and lengths in text output, always included in `--json` and ad-hoc runs), `--no-build`, and `--reuse-venv`, enforces per-case timeouts, and guarantees cleanup of every spawned server process, Docker container, and temporary directory.
+- **Decided (2026-12-01):** `bun run harness e2e` supports selecting Form Factors (`--form=...`, or `--all` for all seven per D37, D64), corpus categories (`--category=...`), individual cases (`--case=...`), ad-hoc probes (`--url=... --tool=...`, `--file=... --tool=...`), `--json`, `--preview` (showing truncated Markdown output previews and lengths in text output, always included in `--json` and ad-hoc runs), `--no-build`, and `--reuse-venv`, enforces per-case timeouts, and guarantees cleanup of every spawned server process, Docker container, and temporary directory.
 
 ### D46. Verification vocabulary (`Form Factor`, `Verification Corpus`, `Verification Case`, `Verification Report`)
 
@@ -399,20 +401,39 @@ for an undecided rule and will change with it.
 
 - **Decided (2026-12-01):** Web URL conversions send unauthenticated HTTP requests only; caller-supplied custom request headers, authentication tokens, and cookies are out of scope for `v2.0.0` (relates to D1, D14). Resolves U5.
 
+### D60. Standalone CLI binary name and subcommand surface (`mcp-markdownify`)
+
+- **Decided (2026-12-01):** The standalone local CLI binary is named `mcp-markdownify` (`bin["mcp-markdownify"]: "dist/cli.js"` alongside `mcp-markdownify-server`) and exposes four explicit subcommands mirroring the default `compact` Toolset (D51): `web <url>`, `file <path>`, `repo <url|owner/repo> [--branch <ref>] [--compress]`, and `read <path>` (plus `--help` and `--version`) (relates to D58).
+
+### D61. Standalone CLI relative paths and `MD_ALLOWED_PATHS` semantics
+
+- **Decided (2026-12-01):** `mcp-markdownify file` and `mcp-markdownify read` accept relative filesystem paths (in addition to absolute and `~/` paths) and resolve them against `process.cwd()` before delegating to the shared domain core, while MCP tools retain strict D18/D25 rejection of bare relative paths. `mcp-markdownify` enforces the same `MD_ALLOWED_PATHS` policy as MCP `stdio` mode: unrestricted when unset, enforced after `~` expansion and `realpath` when set, and fail-closed when explicitly set empty or delimiter-only (D6, D18, D21, D24, D25, D58, I2).
+
+### D62. Standalone CLI output contract (`stdout`, `stderr`, `--json`, exit codes) and `CLI User` actor
+
+- **Decided (2026-12-01):** Add **CLI User** to Terminology (D2). On success, `mcp-markdownify` writes raw Markdown verbatim to `stdout` (exit `0`) for all four subcommands (`web`, `file`, `repo`, and verbatim UTF-8 text for `read`, matching D16 and D27), with no extra header lines. Passing `--json` writes a single JSON line matching the MCP `structuredContent` shape (`{"markdown":"..."}` for `web`/`file`/`repo`; `{"path":"<realpath>","markdown":"..."}` for `read`, matching D49). On validation, policy, or conversion failure, `mcp-markdownify` writes a concise single-line error message to `stderr`, writes nothing to `stdout`, and exits `1` (relates to D8, D58, D60).
+
+### D63. Standalone CLI strict per-subcommand flags and fail-fast `MD_*` validation
+
+- **Decided (2026-12-01):** `mcp-markdownify` supports `--help` (and no-arg invocation) and `--version` (both printing to `stdout` and exiting `0`), accepts `--json` on all four subcommands, and scopes `--branch <ref>` / `--branch=<ref>` and `--compress` strictly to `repo` (accepting `--` end-of-options sentinel before positional targets). Unknown flags, misplaced flags (such as `--branch` or `--compress` on `web`, `file`, or `read`), missing flag values, missing or unexpected extra positional arguments, and invalid non-empty `MD_*` conversion limit environment variables all fail fast to `stderr` with exit code `1` before touching the network, filesystem, or external CLIs (relates to D13, D28, D32, D56, D58, D60).
+
+### D64. `cli` as the 7th Form Factor in `harness e2e` and CI
+
+- **Decided (2026-12-01):** Add `cli` (`node dist/cli.js`, `full` Python profile) as the 7th **Form Factor** in `bun run harness e2e` (selectable via `--form=cli` and included in `--all`), exercising corpus cases, `--json`, `MD_ALLOWED_PATHS` enforcement, and exit-code / stdout / stderr hygiene, and run `cli` in PR CI (`local-binary`) and the Node 22/24 built smoke check (D37, D44, D45, D46, D58, D60–D63). Resolves U6.
+
 ## Undecided Questions
 
-| #   | Question                                                                                                                                                                | Meanwhile                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| U6  | _(Standalone Local CLI)_ What are the exact binary name, subcommands, flags, stdout/stderr/exit-code contract, and `MD_ALLOWED_PATHS` behavior for the local CLI (D58)? | Deferred to `/dd-journey` before implementing the standalone local CLI slice |
+_(None — all open questions have been resolved.)_
 
 ### Resolved questions
 
 Pointers only, so an old reference to a U# still leads somewhere. The decision says what was decided.
 
-| #   | Resolved by |
-| --- | ----------- |
-| U1  | D9          |
-| U2  | D28         |
-| U3  | D14         |
-| U4  | D23         |
-| U5  | D59         |
+| #   | Resolved by             |
+| --- | ----------------------- |
+| U1  | D9                      |
+| U2  | D28                     |
+| U3  | D14                     |
+| U4  | D23                     |
+| U5  | D59                     |
+| U6  | D60, D61, D62, D63, D64 |

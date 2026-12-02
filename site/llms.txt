@@ -1,6 +1,6 @@
 # Markdownify MCP
 
-> A stateless, single-operator Model Context Protocol (MCP) server (built on MCP TypeScript SDK v2) that converts local files, public web URLs, and public Git repositories into clean, agent-ready Markdown and retrieves existing local Markdown files.
+> A stateless, single-operator Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, public web URLs, and public Git repositories into clean, agent-ready Markdown and retrieves existing local Markdown files.
 
 - Docs: https://markdownify.zach.dev/
 - Repository: https://github.com/zcaceres/markdownify-mcp
@@ -26,6 +26,17 @@ bun run build
 `preinstall` runs `uv sync --locked --extra all --no-dev` to provision `.venv` with MarkItDown's full feature set.
 
 ## Quickstart
+
+### Standalone CLI (`mcp-markdownify`)
+
+```sh
+mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+mcp-markdownify read ./README.md [--json]
+```
+
+Writes verbatim Markdown to `stdout` (exit `0`), or single-line JSON (`{ markdown }` / `{ path, markdown }`) with `--json`; writes concise single-line errors to `stderr` with empty `stdout` and exit `1`. Relative paths resolve against `process.cwd()` and `MD_ALLOWED_PATHS` matches MCP `stdio` semantics.
 
 ### MCP stdio (default)
 

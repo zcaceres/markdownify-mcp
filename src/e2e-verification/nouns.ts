@@ -7,6 +7,7 @@ export const FORM_FACTORS = [
 	"docker-stdio",
 	"docker-http",
 	"npm-package",
+	"cli",
 ] as const;
 
 export type FormFactor = (typeof FORM_FACTORS)[number];
@@ -15,7 +16,7 @@ export type PythonProfile = "full" | "slim-pdf";
 
 export type FormFactorDescriptor = {
 	readonly id: FormFactor;
-	readonly transport: "stdio" | "http";
+	readonly transport: "stdio" | "http" | "cli";
 	readonly profile: PythonProfile;
 };
 

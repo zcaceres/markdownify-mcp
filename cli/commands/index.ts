@@ -9,6 +9,7 @@ import { mcp } from "./mcp-contract.ts";
 import { network } from "./network.ts";
 import { repomix } from "./repomix.ts";
 import { serve } from "./server-config.ts";
+import { cli } from "./standalone-cli.ts";
 import { convert } from "./web-conversion.ts";
 
 /**
@@ -16,6 +17,7 @@ import { convert } from "./web-conversion.ts";
  * commands live in `./<system>.ts`. `help` and `reset` belong to the session.
  */
 export const commands: Readonly<Record<string, Command>> = {
+	cli,
 	clock,
 	config,
 	convert,

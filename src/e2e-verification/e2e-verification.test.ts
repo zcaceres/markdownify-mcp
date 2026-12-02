@@ -20,8 +20,8 @@ import {
 	selectVerificationCases,
 } from "./verbs.js";
 
-describe("describeFormFactor (VF-1, D37, D44)", () => {
-	test("maps all six Form Factors to their transport and Python profile", () => {
+describe("describeFormFactor (VF-1, D37, D44, D64)", () => {
+	test("maps all seven Form Factors to their transport and Python profile", () => {
 		expect(describeFormFactor("node-stdio")).toEqual({
 			id: "node-stdio",
 			transport: "stdio",
@@ -51,6 +51,11 @@ describe("describeFormFactor (VF-1, D37, D44)", () => {
 			id: "docker-http",
 			transport: "http",
 			profile: "slim-pdf",
+		});
+		expect(describeFormFactor("cli")).toEqual({
+			id: "cli",
+			transport: "cli",
+			profile: "full",
 		});
 	});
 });
@@ -89,6 +94,7 @@ describe("parseE2eOptions (VF-1, D37, D43, D45)", () => {
 					"docker-stdio",
 					"docker-http",
 					"npm-package",
+					"cli",
 				],
 				categories: ["static-web", "git-repo"],
 				caseIds: [],
@@ -166,7 +172,7 @@ describe("parseE2eOptions (VF-1, D37, D43, D45)", () => {
 		expect(parseE2eOptions(["--bogus"]).ok).toBe(false);
 		expect(parseE2eOptions(["--form=wasm-stdio"])).toEqual(
 			err(
-				'Unknown Form Factor "wasm-stdio". Supported values: node-stdio, bun-stdio, local-http, docker-stdio, docker-http, npm-package',
+				'Unknown Form Factor "wasm-stdio". Supported values: node-stdio, bun-stdio, local-http, docker-stdio, docker-http, npm-package, cli',
 			),
 		);
 		expect(parseE2eOptions(["--category=unknown-cat"])).toEqual(

@@ -46,5 +46,5 @@ upstream `BLOCKED` targets. [VF-4, VF-7..VF-11]
 
 ## CI Automation
 
-- **PR gate ([`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml)):** runs offline verification across all 6 Form Factors (`core`: lint, build, unit/HTTP/scenario tests, `node-stdio`/`bun-stdio`/`local-http` `local-binary` in `classic` + `compact`; `docker`: `docker-stdio`/`docker-http`; `npm-package`: packed tarball E2E).
-- **Scheduled & manual live E2E ([`.github/workflows/e2e-live.yml`](../../../.github/workflows/e2e-live.yml)):** runs weekly and on `workflow_dispatch` across all 6 Form Factors against live internet categories, honoring `D41` exit codes (`0` pass, `2` warning on upstream `BLOCKED`, `1` fail).
+- **PR gate ([`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml)):** runs offline verification across all 7 Form Factors (`core`: lint, build, unit/HTTP/scenario tests, `node-stdio`/`bun-stdio`/`local-http`/`cli` `local-binary` in `classic` + `compact`; `docker`: `docker-stdio`/`docker-http`; `npm-package`: packed tarball E2E; `node-smoke`: Node 22/24 server & CLI smoke checks).
+- **Scheduled & manual live E2E ([`.github/workflows/e2e-live.yml`](../../../.github/workflows/e2e-live.yml)):** runs weekly and on `workflow_dispatch` across all 7 Form Factors against live internet categories, honoring `D41` exit codes (`0` pass, `2` warning on upstream `BLOCKED`, `1` fail).

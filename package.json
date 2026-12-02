@@ -28,7 +28,8 @@
 		"node": ">=22"
 	},
 	"bin": {
-		"mcp-markdownify-server": "dist/index.js"
+		"mcp-markdownify-server": "dist/index.js",
+		"mcp-markdownify": "dist/cli.js"
 	},
 	"files": [
 		"dist",

@@ -54,6 +54,8 @@ export const describeFormFactor = (
 			return { id: formFactor, transport: "stdio", profile: "slim-pdf" };
 		case "docker-http":
 			return { id: formFactor, transport: "http", profile: "slim-pdf" };
+		case "cli":
+			return { id: formFactor, transport: "cli", profile: "full" };
 		default: {
 			const exhaustive: never = formFactor;
 			return exhaustive;
