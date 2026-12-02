@@ -13,23 +13,25 @@ The designs and existing code behind this journey, from its design session (2026
 
 ## Shape
 
-An **Operator** configures **Server Configuration** via CLI flags (`--transport=`, `--host=`, `--port=`,
-`--allow-unrestricted-paths`, `--toolset=`) and `MCP_*` environment variables (CLI wins; enum values are trimmed and
-lowercased per **D53**; unknown flags and invalid values fail fast, **D2, D23, D32, D51**). In `stdio` mode the server
-serves MCP via `serveStdio`; in `http` mode it binds stateless Streamable HTTP (`createMcpHandler` + `toNodeHandler`)
-on `127.0.0.1:3000` (default), emits accurate Startup Diagnostics (**D9, D23, D24, D33, D35, D36**), routes
-`POST /mcp` and `POST /` exclusively (**D33**), enforces `Host` and `Origin` header validation (**I5, D33**), and
-serves the active **Toolset** statelessly (**D1, D3, D8, D9, D51**). The Operator verifies the packaged slim Docker
-image via `bun run harness docker` over MCP `StdioClientTransport` (**D4, D11, D22, D34**).
+An **Operator** configures **Server Configuration** via CLI flags (`--transport`, `--http`, `--host`, `--port`,
+`--allow-unrestricted-paths`, `--toolset`, `--help`, `--version`, accepting both `--flag=value` and `--flag value`)
+and `MCP_*` environment variables (CLI wins; enum values are trimmed and lowercased per **D53**; unknown flags,
+missing flag values, invalid values, and invalid `MD_*` conversion limits fail fast at startup, **D2, D23, D32, D51,
+D56**). In `stdio` mode the server serves MCP via `serveStdio`; in `http` mode it binds stateless Streamable HTTP
+(`createMcpHandler` + `toNodeHandler`) on `127.0.0.1:3000` (default), emits accurate Startup Diagnostics (**D9, D23,
+D24, D33, D35, D36**), routes `POST /mcp` and `POST /` exclusively (**D33**), enforces `Host` and `Origin` header
+validation (**I5, D33**), and serves the active **Toolset** statelessly while rejecting unrecognized `tools/list`
+cursors with JSON-RPC `-32602` (**D1, D3, D8, D9, D51, D57**). The Operator verifies the packaged slim Docker image
+via `bun run harness docker` over MCP `StdioClientTransport` (**D4, D11, D22, D34**).
 
 ## Contexts, verbs and queries
 
 Where this journey lives in the code. Each noun is a type in `src/server-config/nouns.ts`. Each verb is a function in
 `verbs.ts`, and each derived noun a function in `queries.ts`.
 
-| Context              | Nouns                                                                                 | Verbs                                                                                                            | Queries              | Harness commands                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/server-config/` | `ServerConfiguration`, `TransportMode`, `HttpRequestGuardResult`, `StartupDiagnostic` | `parseServerConfiguration`, `isLoopbackHost`, `isHostHeaderAllowed`, `isOriginHeaderAllowed`, `checkHttpRequest` | `startupDiagnostics` | `serve config [flags...]`, `serve check-http <method> <path> [host=<h>] [origin=<o>]`, `serve diagnostics` |
+| Context              | Nouns                                                                                                        | Verbs                                                                                                                                                              | Queries              | Harness commands                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/server-config/` | `ServerConfiguration`, `ServerStartupAction`, `TransportMode`, `HttpRequestGuardResult`, `StartupDiagnostic` | `parseServerConfiguration`, `parseServerStartup`, `validateConversionLimits`, `isLoopbackHost`, `isHostHeaderAllowed`, `isOriginHeaderAllowed`, `checkHttpRequest` | `startupDiagnostics` | `serve config [flags...]`, `serve check-http <method> <path> [host=<h>] [origin=<o>]`, `serve diagnostics` |
 
 ## External systems
 

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import http from "node:http";
+import { resolve } from "node:path";
 import type { Tool } from "@modelcontextprotocol/server";
 import {
 	createHttpServer,
@@ -87,6 +89,32 @@ describe("parseCliArgs", () => {
 		);
 		expect(() => parseCliArgs(["unexpected"], {})).toThrow(
 			'Unknown CLI argument "unexpected"',
+		);
+	});
+
+	test("entrypoint supports --help, --version, and fails fast on invalid MD_* limits (SC-1, SC-2, D32, D56)", () => {
+		const entrypoint = resolve(import.meta.dir, "index.ts");
+
+		const versionRun = spawnSync(process.execPath, [entrypoint, "--version"], {
+			encoding: "utf-8",
+		});
+		expect(versionRun.status).toBe(0);
+		expect(versionRun.stdout.trim()).toBe("2.0.0");
+
+		const helpRun = spawnSync(process.execPath, [entrypoint, "--help"], {
+			encoding: "utf-8",
+		});
+		expect(helpRun.status).toBe(0);
+		expect(helpRun.stdout).toContain("mcp-markdownify-server");
+		expect(helpRun.stdout).toContain("--http");
+
+		const badLimitRun = spawnSync(process.execPath, [entrypoint], {
+			encoding: "utf-8",
+			env: { ...process.env, MD_FETCH_TIMEOUT_MS: "bad" },
+		});
+		expect(badLimitRun.status).toBe(1);
+		expect(badLimitRun.stderr).toContain(
+			'Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer',
 		);
 	});
 });

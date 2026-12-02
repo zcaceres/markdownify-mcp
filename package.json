@@ -4,7 +4,20 @@
 	"description": "MCP Markdownify Server - Model Context Protocol Server for Converting Almost Anything to Markdown",
 	"license": "MIT",
 	"author": "@zcaceres (@zachcaceres | zach.dev)",
-	"homepage": "https://github.com/zcaceres/markdownify-mcp",
+	"homepage": "https://markdownify.zach.dev",
+	"keywords": [
+		"mcp",
+		"model-context-protocol",
+		"markdown",
+		"markitdown",
+		"repomix",
+		"pdf",
+		"docx",
+		"youtube",
+		"git",
+		"ai",
+		"agent"
+	],
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/zcaceres/markdownify-mcp.git"
@@ -24,7 +37,9 @@
 		"setup.bat",
 		"pyproject.toml",
 		"uv.lock",
-		".python-version"
+		".python-version",
+		"README.md",
+		"LICENSE"
 	],
 	"scripts": {
 		"build": "tsc && chmod +x dist/*.js",

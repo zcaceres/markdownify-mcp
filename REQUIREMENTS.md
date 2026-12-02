@@ -25,6 +25,7 @@ something they cover.
 - [src/](src/): current TypeScript implementation (`index.ts`, `server.ts`, `tools.ts`, `Markdownify.ts`, `http.ts`, `utils.ts`) and tests (read 2026-11-25).
 - [package.json](package.json), [pyproject.toml](pyproject.toml), [Dockerfile](Dockerfile), [preinstall.js](preinstall.js), [scripts/docker-smoke-test.sh](scripts/docker-smoke-test.sh): runtime, packaging, Python dependency profiles, and container setup (read 2026-11-25).
 - External MCP best-practice docs (read 2026-11-27): MCP 2025/2026 specification (`modelcontextprotocol.io`), Anthropic _Writing Effective Tools for Agents_ & MCP server best practices, Google Gemini API / Gemini CLI MCP schema compatibility docs, and OpenAI ChatGPT Apps / Responses API / Agents SDK MCP guidelines.
+- Sibling `fetch-mcp` comparison & pre-v2.0 design decisions (2026-12-01).
 
 ## Terminology
 
@@ -85,7 +86,7 @@ D#.
 ### MCP Tool Surface & Error Contract
 
 - The server exposes the 4 capability-aligned tools (`convert-web-url`, `convert-local-file`, `convert-git-repo`, `get-markdown-file`) as the default `compact` Toolset, or the 11 format-specific MCP tools (`youtube-to-markdown`, `pdf-to-markdown`, `bing-search-to-markdown`, `webpage-to-markdown`, `image-to-markdown`, `audio-to-markdown`, `docx-to-markdown`, `xlsx-to-markdown`, `pptx-to-markdown`, `git-repo-to-markdown`, `get-markdown-file`) when configured with `--toolset=classic` / `MCP_TOOLSET=classic`, keeping project documentation in sync with them (D3, D51).
-- Every exposed tool declares top-level `title`, all four explicit `ToolAnnotations` booleans (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), 2–4 sentence tool descriptions and concise single-sentence non-empty parameter descriptions, a Gemini-safe flat `inputSchema` (without `additionalProperties`, `$schema`, `$ref`, `$defs`), and a JSON Schema `outputSchema`; the server advertises `Implementation` metadata, `instructions`, and `cacheHints` for `tools/list` and `server/discover` (D47, D48, D49, D52).
+- Every exposed tool declares top-level `title`, all four explicit `ToolAnnotations` booleans (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), 2–4 sentence tool descriptions and concise single-sentence non-empty parameter descriptions, a Gemini-safe flat `inputSchema` (without `additionalProperties`, `$schema`, `$ref`, `$defs`), and a JSON Schema `outputSchema`; the server advertises `Implementation` metadata, `instructions`, and `cacheHints` for `tools/list` and `server/discover`, and rejects unrecognized `tools/list` pagination `cursor` strings with JSON-RPC `-32602` (D47, D48, D49, D52, D57).
 - Every tool validates its inputs strictly per tool at the boundary (rejecting unknown keys and invalid types) and returns a structured MCP tool error (`isError: true`, omitting `structuredContent`) for invalid arguments, unexposed tools, policy rejections, or runtime conversion failures; successful calls return untruncated Markdown in both `content` text blocks and matching `structuredContent` (D8, D49, D50, D51, D52).
 
 ### Local File & Markdown Retrieval
@@ -106,12 +107,13 @@ D#.
 
 - `git-repo-to-markdown` validates the Git Repository identifier (public `http(s)` URL without embedded credentials, or GitHub `owner/repo` shorthand) and optional branch/tag/commit, validates DNS for `http(s)` URLs against SSRF rules, then invokes `repomix` through an ephemeral loopback proxy that validates and pins every outbound TCP connection within bounded timeout and stdout limits to produce a single non-empty Markdown Result with optional Tree-sitter compression (D3, D5, D7, D14, D28, D29, D30, D31, I1, I3).
 
-### Server Configuration & Transports
+### Server Configuration, Transports & CLI
 
-- The Operator serves Markdownify MCP over `stdio` (default) or stateless Streamable HTTP configured via CLI flags and environment variables (D1, D2, D5).
+- The Operator serves Markdownify MCP over `stdio` (default) or stateless Streamable HTTP configured via CLI flags (`--transport`, `--http`, `--host`, `--port`, `--allow-unrestricted-paths`, `--toolset`, `--help`, `--version`, accepting both `--flag=value` and `--flag value` forms) and environment variables, failing fast at startup on unknown/invalid flags or invalid `MD_*` conversion limit overrides (D1, D2, D5, D32, D53, D56).
 - In `stdio` mode, Allowed Paths defaults to unrestricted when `MD_ALLOWED_PATHS` is unset (D6, D23).
 - In `http` mode, local file-input tools fail closed (`isError: true`) when `MD_ALLOWED_PATHS` is unset unless the Operator passes `--allow-unrestricted-paths` or `MCP_ALLOW_UNRESTRICTED_PATHS=true`, while Web URL and Git Repository tools remain available (D6, D9, D23).
 - When `MD_ALLOWED_PATHS` is explicitly set in the environment but parses to zero directories (empty, whitespace-only, or delimiter-only), local file-input tools fail closed with a structured configuration error (D8, D24).
+- Alongside `mcp-markdownify-server`, Markdownify MCP ships a standalone user-facing local CLI binary over the shared domain core and verifies it as a Form Factor in `harness e2e` and CI (D58, U6).
 
 ## Non-Functional Requirements
 
@@ -123,12 +125,12 @@ D#.
 
 ### Reliability & Resource Bounds
 
-- Web URL fetches enforce a 30s timeout (`MD_FETCH_TIMEOUT_MS`), 25 MB max download size (`MD_MAX_DOWNLOAD_BYTES`), and 10 max redirects (`MD_MAX_REDIRECTS`); `markitdown` enforces a 60s timeout (`MD_MARKITDOWN_TIMEOUT_MS`) and 50 MB stdout buffer; `repomix` enforces a 120s timeout (`MD_REPOMIX_TIMEOUT_MS`) and 100 MB stdout buffer (D7, D13, D28).
+- Web URL fetches enforce a 30s timeout (`MD_FETCH_TIMEOUT_MS`), 25 MB max download size (`MD_MAX_DOWNLOAD_BYTES`), and 10 max redirects (`MD_MAX_REDIRECTS`); `markitdown` enforces a 60s timeout (`MD_MARKITDOWN_TIMEOUT_MS`) and 50 MB stdout buffer; `repomix` enforces a 120s timeout (`MD_REPOMIX_TIMEOUT_MS`) and 100 MB stdout buffer; `mcp-markdownify-server` validates all five `MD_*` limit env vars fail-fast at startup (D7, D13, D28, D56).
 - The server holds no persistent state across requests and cleans up every Temporary File on completion or error (D1, I4).
 
 ### Platforms, Packaging & Capabilities
 
-- Markdownify MCP supports macOS, Linux, and Windows on Bun / Node.js >= 22 with Python 3.11–3.14 provisioned via `uv` (`markitdown[all]`), and a slim Debian-based Docker image (`oven/bun:debian`) provisioned with `markitdown[pdf]` (D4, D11).
+- Markdownify MCP supports macOS, Linux, and Windows on Bun / Node.js >= 22 (verified on Node 22 and Node 24 in CI) with Python 3.11–3.14 provisioned via `uv` (`markitdown[all]`), and a slim Debian-based Docker image (`oven/bun:debian`) provisioned with `markitdown[pdf]` (D4, D11).
 - Converter capability limits (such as `image-to-markdown` without LLM vision config and Docker's slim `pdf` profile) are explicitly documented rather than silently hidden (D4).
 
 ## Invariants
@@ -153,6 +155,11 @@ for an undecided rule and will change with it.
 - Multi-tenant hosting, built-in HTTP authentication, and rate limiting — operators place HTTP mode behind an authenticating reverse proxy when exposing beyond loopback (D1).
 - Built-in LLM vision/OCR integration or API key management for image description (D4).
 - Full `markitdown[all]` dependency profile in the slim Docker image (D4).
+- Outbound operator HTTP/SOCKS proxy routing (`HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`) — outbound Web URL and Git Repository traffic assumes direct egress with connect-time IP pinning (D14).
+- Server-side output windowing or character truncation (`start_index`, `max_length`) — conversions return full untruncated Markdown (D50).
+- Caller-supplied custom HTTP request headers or cookies for authenticated Web URLs (D59).
+- Offline wire-level HTTP cassette replay proxy — verification uses deterministic mock DD scenarios plus multi-form-factor offline and live E2E checks (D37, D40).
+- Separate `yt-dlp` or direct YouTube caption XML scraping — YouTube URLs continue delegating to `markitdown[all]` (D4, D10, D14).
 
 ## Decision Log
 
@@ -280,9 +287,9 @@ for an undecided rule and will change with it.
 
 - **Decided (2026-11-26):** Format `repomix` missing binary (`ENOENT`), timeout (`Conversion timed out after <ms>ms`), and non-zero exit failures (`Conversion failed: <reason>`) as clean structured domain errors (D8) rather than surfacing raw `execFile` command strings.
 
-### D32. Fail fast on unknown CLI flags
+### D32. Server CLI flags, shorthand, help/version, and fail-fast parsing
 
-- **Decided (2026-11-27):** Startup CLI argument parsing rejects unknown flags or unexpected positional arguments (anything other than `--transport=<stdio|http>`, `--host=<host>`, `--port=<1..65535>`, `--allow-unrestricted-paths`, and `--toolset=<classic|compact>`) with a clear error rather than silently ignoring typos.
+- **Decided (2026-12-01):** Startup CLI argument parsing for `mcp-markdownify-server` supports `--transport=<stdio|http>`, `--http` (shorthand for `--transport=http`), `--host=<host>`, `--port=<1..65535>`, `--allow-unrestricted-paths`, `--toolset=<classic|compact>`, `--help`, and `--version`, accepting both `--flag=value` and space-separated `--flag value` forms for value-taking flags. Unknown flags, missing flag values, invalid values, or unexpected positional arguments fail fast at startup with a clear configuration error rather than being silently ignored.
 
 ### D33. Stateless Streamable HTTP routing and non-loopback `Host`/`Origin` defaults
 
@@ -376,11 +383,27 @@ for an undecided rule and will change with it.
 
 - **Decided (2026-11-27):** Add verb **verify**, derived noun **Tool Contract Audit** _(derived)_, and verb **audit** to Terminology so verification runs and cross-provider tool contract checks share canonical vocabulary across requirements, specs, harness commands, and code (D37, D39, D40, D46, D47, D48, D49, D52).
 
+### D56. Fail-fast startup validation for `MD_*` conversion limit environment variables
+
+- **Decided (2026-12-01):** `mcp-markdownify-server` validates all five `MD_*` conversion limit environment variables (`MD_FETCH_TIMEOUT_MS`, `MD_MAX_DOWNLOAD_BYTES`, `MD_MAX_REDIRECTS`, `MD_MARKITDOWN_TIMEOUT_MS`, `MD_REPOMIX_TIMEOUT_MS`) at startup under the D13 and D28 validation rules: unset, empty, or whitespace-only values fall back to defaults, while invalid non-empty values write a clear error to `stderr` and exit `1` before serving `tools/list`. Per-domain limit parsers remain in place for library and harness callers (D7, D13, D28, D35).
+
+### D57. Reject unrecognized `tools/list` pagination cursors with JSON-RPC `-32602`
+
+- **Decided (2026-12-01):** Because `tools/list` returns the entire active Toolset in a single page without issuing pagination cursors, any unrecognized `cursor` string passed to `tools/list` is rejected with JSON-RPC `-32602` (`InvalidParams`) rather than silently ignored (relates to D3, D51).
+
+### D58. Standalone local CLI binary and CLI Form Factor before `v2.0.0`
+
+- **Decided (2026-12-01):** Alongside the `mcp-markdownify-server` MCP server (D1), Markdownify MCP ships a user-facing standalone local CLI binary over the same shared domain core before `v2.0.0`, and verifies it as an additional **Form Factor** in `bun run harness e2e` and CI (extending D37 and D46; exact binary name, subcommand/flag contract, and output/exit semantics are tracked in U6 for `/dd-journey`).
+
+### D59. Unauthenticated Web URL fetches only
+
+- **Decided (2026-12-01):** Web URL conversions send unauthenticated HTTP requests only; caller-supplied custom request headers, authentication tokens, and cookies are out of scope for `v2.0.0` (relates to D1, D14). Resolves U5.
+
 ## Undecided Questions
 
-| #   | Question                                                                                                                    | Meanwhile                                             |
-| --- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| U5  | _(Convert Web URL)_ Should the server support custom authentication headers or cookies for paywalled or logged-in Web URLs? | Out of scope; send unauthenticated HTTP requests only |
+| #   | Question                                                                                                                                                                | Meanwhile                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| U6  | _(Standalone Local CLI)_ What are the exact binary name, subcommands, flags, stdout/stderr/exit-code contract, and `MD_ALLOWED_PATHS` behavior for the local CLI (D58)? | Deferred to `/dd-journey` before implementing the standalone local CLI slice |
 
 ### Resolved questions
 
@@ -392,3 +415,4 @@ Pointers only, so an old reference to a U# still leads somewhere. The decision s
 | U2  | D28         |
 | U3  | D14         |
 | U4  | D23         |
+| U5  | D59         |

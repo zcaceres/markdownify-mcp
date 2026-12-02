@@ -19,7 +19,7 @@ describe("mcp-contract metadata, instructions, and cacheHints (MC-1, MC-2, D48)"
 		expect(meta.title).toBe("Markdownify MCP");
 		expect(meta.version).toBe("2.0.0");
 		expect(meta.description.length).toBeGreaterThan(20);
-		expect(meta.websiteUrl).toBe("https://github.com/zcaceres/markdownify-mcp");
+		expect(meta.websiteUrl).toBe("https://markdownify.zach.dev");
 	});
 
 	test("serverInstructions provides concise routing, path, HTTP, and capability guidance", () => {

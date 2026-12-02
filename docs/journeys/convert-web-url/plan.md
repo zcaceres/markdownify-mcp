@@ -7,7 +7,7 @@ decisions (D#) and questions (U#) are in [`REQUIREMENTS.md`](../../../REQUIREMEN
 
 The designs, flows, tickets and documents behind this journey, from its design session (2026-11-25).
 
-- [REQUIREMENTS.md](../../../REQUIREMENTS.md): system decisions D1–D16, invariants I1–I5, open question U5.
+- [REQUIREMENTS.md](../../../REQUIREMENTS.md): system decisions D1–D16, D59, invariants I1–I5.
 - [src/Markdownify.ts](../../../src/Markdownify.ts), [src/utils.ts](../../../src/utils.ts), [src/server.ts](../../../src/server.ts), [src/tools.ts](../../../src/tools.ts): existing web URL fetching, SSRF guards, routing, and `markitdown` invocation.
 - [src/Markdownify.test.ts](../../../src/Markdownify.test.ts), [src/utils.test.ts](../../../src/utils.test.ts): existing unit tests covering SSRF, temp cleanup, and YouTube/Bing routing.
 
@@ -72,4 +72,4 @@ _(None — all 14 acceptance criteria hold in both mock and live harness modes.)
 - Headless browser / JavaScript-rendered SPA execution (raw HTML pages continue to fail with a clear SPA error; D3, D8).
 - Streaming or chunked partial Markdown responses for large pages.
 - Custom `User-Agent` configuration per request.
-- Custom authentication headers or cookies for paywalled or logged-in Web URLs (U5).
+- Custom authentication headers or cookies for paywalled or logged-in Web URLs (out of scope per D59).

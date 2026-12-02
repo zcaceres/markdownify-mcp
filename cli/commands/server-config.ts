@@ -2,6 +2,7 @@ import { startupDiagnostics } from "../../src/server-config/queries.ts";
 import {
 	checkHttpRequest,
 	parseServerConfiguration,
+	parseServerStartup,
 } from "../../src/server-config/verbs.ts";
 import { err, ok } from "../../src/shared/types.ts";
 import type { Command } from "../command.ts";
@@ -14,9 +15,11 @@ export const serve: Command = {
 		"parse Server Configuration, check HTTP Host/Origin/routing guards, and inspect Startup Diagnostics",
 	run: async ([sub, ...rest], world) => {
 		if (sub === "config") {
-			const parsed = parseServerConfiguration(rest, world.env);
+			const parsed = parseServerStartup(rest, world.env);
 			if (!parsed.ok) return err(parsed.error);
-			const cfg = parsed.value;
+			if (parsed.value.kind === "help") return ok(["action: help"]);
+			if (parsed.value.kind === "version") return ok(["action: version"]);
+			const cfg = parsed.value.config;
 			return ok([
 				`transport: ${cfg.transport}`,
 				`host: ${cfg.host}`,

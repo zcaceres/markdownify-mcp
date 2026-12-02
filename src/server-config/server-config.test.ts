@@ -7,6 +7,8 @@ import {
 	isLoopbackHost,
 	isOriginHeaderAllowed,
 	parseServerConfiguration,
+	parseServerStartup,
+	validateConversionLimits,
 } from "./verbs.js";
 
 describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", () => {
@@ -101,18 +103,24 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", (
 		);
 		expect(parseServerConfiguration(["--transprot=http"], {})).toEqual(
 			err(
-				'Unknown CLI argument "--transprot=http". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact',
+				'Unknown CLI argument "--transprot=http". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version',
 			),
 		);
 		expect(parseServerConfiguration(["--allow-unrestricted"], {})).toEqual(
 			err(
-				'Unknown CLI argument "--allow-unrestricted". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact',
+				'Unknown CLI argument "--allow-unrestricted". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version',
 			),
 		);
 		expect(parseServerConfiguration(["extra-arg"], {})).toEqual(
 			err(
-				'Unknown CLI argument "extra-arg". Supported flags: --transport=stdio|http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact',
+				'Unknown CLI argument "extra-arg". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version',
 			),
+		);
+		expect(parseServerConfiguration(["--port"], {})).toEqual(
+			err('Missing value for CLI flag "--port".'),
+		);
+		expect(parseServerConfiguration(["--host", "--http"], {})).toEqual(
+			err('Missing value for CLI flag "--host".'),
 		);
 		expect(parseServerConfiguration(["--transport=ws"], {})).toEqual(
 			err('Unknown transport "ws". Supported values: stdio, http'),
@@ -128,6 +136,71 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", (
 		);
 		expect(parseServerConfiguration(["--host="], {})).toEqual(
 			err("Invalid host: must not be empty."),
+		);
+	});
+
+	test("supports --http shorthand, space-separated --flag value forms, --help, --version, and fail-fast MD_* limits (D32, D56)", () => {
+		expect(
+			parseServerConfiguration(
+				[
+					"--http",
+					"--host",
+					"localhost",
+					"--port",
+					"4124",
+					"--toolset",
+					"classic",
+				],
+				{},
+			),
+		).toEqual(
+			ok({
+				transport: "http",
+				port: 4124,
+				host: "localhost",
+				allowedHosts: [],
+				allowedOrigins: [],
+				allowUnrestrictedPaths: false,
+				toolset: "classic",
+			}),
+		);
+
+		expect(
+			parseServerStartup(["--help"], { MD_FETCH_TIMEOUT_MS: "bad" }),
+		).toEqual(ok({ kind: "help" }));
+		expect(
+			parseServerStartup(["--version"], { MD_FETCH_TIMEOUT_MS: "bad" }),
+		).toEqual(ok({ kind: "version" }));
+
+		expect(validateConversionLimits({})).toEqual(ok(undefined));
+		expect(
+			validateConversionLimits({
+				MD_FETCH_TIMEOUT_MS: "15000",
+				MD_MAX_DOWNLOAD_BYTES: "1048576",
+				MD_MAX_REDIRECTS: "0",
+				MD_MARKITDOWN_TIMEOUT_MS: "30000",
+				MD_REPOMIX_TIMEOUT_MS: "60000",
+			}),
+		).toEqual(ok(undefined));
+		expect(validateConversionLimits({ MD_FETCH_TIMEOUT_MS: "bad" })).toEqual(
+			err('Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer'),
+		);
+		expect(validateConversionLimits({ MD_MAX_DOWNLOAD_BYTES: "0" })).toEqual(
+			err('Invalid MD_MAX_DOWNLOAD_BYTES "0": must be a positive integer'),
+		);
+		expect(validateConversionLimits({ MD_MAX_REDIRECTS: "-1" })).toEqual(
+			err('Invalid MD_MAX_REDIRECTS "-1": must be a non-negative integer'),
+		);
+		expect(
+			validateConversionLimits({ MD_MARKITDOWN_TIMEOUT_MS: "abc" }),
+		).toEqual(
+			err('Invalid MD_MARKITDOWN_TIMEOUT_MS "abc": must be a positive integer'),
+		);
+		expect(validateConversionLimits({ MD_REPOMIX_TIMEOUT_MS: "0" })).toEqual(
+			err('Invalid MD_REPOMIX_TIMEOUT_MS "0": must be a positive integer'),
+		);
+		expect(parseServerStartup([], { MD_REPOMIX_TIMEOUT_MS: "bad" })).toEqual(
+			err('Invalid MD_REPOMIX_TIMEOUT_MS "bad": must be a positive integer'),
 		);
 	});
 });

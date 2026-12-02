@@ -12,6 +12,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   core:
     name: Lint, Build, Tests & Local E2E
@@ -104,3 +107,74 @@ jobs:
 
       - name: Pack, install into fresh temp dir & verify over stdio
         run: bun run harness e2e --form=npm-package --category=local-binary
+
+  node-smoke:
+    name: Node.js ${{ matrix.node-version }} Built Server Smoke Check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install JS dependencies and build
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+
+      - name: Verify --version, --help, fail-fast MD_* limits, and MCP stdio contract on Node.js
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const assert = require("node:assert/strict");
+            const pkg = require("./package.json");
+
+            const ver = execFileSync(process.execPath, ["dist/index.js", "--version"], { encoding: "utf-8" }).trim();
+            assert.equal(ver, pkg.version);
+
+            const help = execFileSync(process.execPath, ["dist/index.js", "--help"], { encoding: "utf-8" });
+            assert.match(help, /--http/);
+
+            let failed = false;
+            try {
+              execFileSync(process.execPath, ["dist/index.js"], {
+                env: { ...process.env, MD_FETCH_TIMEOUT_MS: "bad" },
+                stdio: "pipe",
+              });
+            } catch (err) {
+              failed = true;
+              assert.equal(err.status, 1);
+              assert.match(String(err.stderr), /Invalid MD_FETCH_TIMEOUT_MS "bad"/);
+            }
+            assert.equal(failed, true);
+
+            const input = [
+              JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "ci-smoke", version: "1.0.0" } } }),
+              JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+              JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+              JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list", params: { cursor: "bad" } }),
+            ].join("\n") + "\n";
+
+            const out = execFileSync(process.execPath, ["dist/index.js"], { input, encoding: "utf-8" });
+            const responses = out.trim().split("\n").map((line) => JSON.parse(line));
+            const init = responses.find((r) => r.id === 1);
+            assert.equal(init.result.serverInfo.version, pkg.version);
+            assert.equal(init.result.serverInfo.websiteUrl, "https://markdownify.zach.dev");
+
+            const listed = responses.find((r) => r.id === 2);
+            assert.deepEqual(
+              listed.result.tools.map((t) => t.name).sort(),
+              ["convert-git-repo", "convert-local-file", "convert-web-url", "get-markdown-file"],
+            );
+
+            const badCursor = responses.find((r) => r.id === 3);
+            assert.equal(badCursor.error.code, -32602);
+            console.log("Node.js", process.version, "built server smoke checks passed");
+          '

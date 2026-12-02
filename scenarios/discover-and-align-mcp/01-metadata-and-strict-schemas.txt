@@ -3,7 +3,7 @@
 # MC-1, MC-2 (D48): server exposes enriched Implementation metadata, cacheHints, and concise instructions
 > mcp info
 server: mcp-markdownify-server (Markdownify MCP) v2.0.0
-website: https://github.com/zcaceres/markdownify-mcp
+website: https://markdownify.zach.dev
 cache-hints: tools/list=3600000ms(public), server/discover=3600000ms(public)
 instructions: present
 

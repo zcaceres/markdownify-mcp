@@ -2,7 +2,12 @@
 
 ![markdownify mcp logo](logo.jpg)
 
+[![npm version](https://img.shields.io/npm/v/mcp-markdownify-server.svg)](https://www.npmjs.com/package/mcp-markdownify-server)
+[![docs](https://img.shields.io/badge/docs-markdownify.zach.dev-007A7A.svg)](https://markdownify.zach.dev)
+
 Markdownify is a single-operator, stateless Model Context Protocol (MCP) server (built on MCP TypeScript SDK v2) that converts local files, web URLs, and public Git repositories to Markdown and retrieves existing Markdown files.
+
+**Docs:** [markdownify.zach.dev](https://markdownify.zach.dev) · **LLM-friendly docs:** [markdownify.zach.dev/llms.txt](https://markdownify.zach.dev/llms.txt)
 
 <a href="https://glama.ai/mcp/servers/bn5q4b0ett"><img width="380" height="200" src="https://glama.ai/mcp/servers/bn5q4b0ett/badge" alt="Markdownify Server MCP server" /></a>
 
@@ -92,17 +97,18 @@ MCP_TRANSPORT=http MCP_PORT=3000 MD_ALLOWED_PATHS=/path/to/docs bun dist/index.j
 
 ### Server Configuration Flags & Environment Variables
 
-CLI flags take precedence over environment variables. Enum values (`--transport`, `--toolset`, `MCP_TRANSPORT`, `MCP_TOOLSET`) are trimmed and lowercased; unknown flags or invalid values fail fast at startup.
+CLI flags take precedence over environment variables and accept both `--flag=value` and space-separated `--flag value` forms (`--http` is shorthand for `--transport=http`). Enum values (`--transport`, `--toolset`, `MCP_TRANSPORT`, `MCP_TOOLSET`) are trimmed and lowercased; unknown flags, missing flag values, invalid values, or invalid non-empty `MD_*` conversion limits fail fast at startup on stderr with exit code `1`.
 
 | Flag / Env                                                    | Default                                 | Purpose                                                                                                                                                                                                                                       |
 | ------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--transport=stdio\|http` / `MCP_TRANSPORT`                   | `stdio`                                 | Transport mode (`stdio` or stateless Streamable HTTP on `/mcp` and `/`).                                                                                                                                                                      |
+| `--transport=stdio\|http` / `--http` / `MCP_TRANSPORT`        | `stdio`                                 | Transport mode (`stdio` or stateless Streamable HTTP on `/mcp` and `/`). `--http` is shorthand for `--transport=http`.                                                                                                                        |
 | `--host=HOST` / `MCP_HOST`                                    | `127.0.0.1`                             | Bind address for HTTP mode. Defaults to loopback only.                                                                                                                                                                                        |
 | `--port=N` / `MCP_PORT`                                       | `3000`                                  | Port for HTTP mode (`1`–`65535`; ignored in `stdio` mode).                                                                                                                                                                                    |
 | `MCP_ALLOWED_HOSTS`                                           | loopback hosts when bound to loopback   | Comma-separated list of allowed `Host` headers (DNS-rebinding protection; returns HTTP 403 on mismatch).                                                                                                                                      |
 | `MCP_ALLOWED_ORIGINS`                                         | loopback origins when bound to loopback | Comma-separated list of allowed browser `Origin` headers (returns HTTP 403 on mismatch).                                                                                                                                                      |
 | `--allow-unrestricted-paths` / `MCP_ALLOW_UNRESTRICTED_PATHS` | `false`                                 | Opt out of HTTP fail-closed local file blocking when `MD_ALLOWED_PATHS` is unset.                                                                                                                                                             |
 | `--toolset=compact\|classic` / `MCP_TOOLSET`                  | `compact`                               | Active **Toolset**: `compact` (default) exposes 4 capability-aligned tools (`convert-web-url`, `convert-local-file`, `convert-git-repo`, `get-markdown-file`) to save prompt tokens; `classic` (opt-in) exposes all 11 format-specific tools. |
+| `--help` / `--version`                                        | —                                       | Print server usage or version to stdout and exit `0`.                                                                                                                                                                                         |
 
 > **Security note:** The HTTP transport has no built-in authentication. When `MD_ALLOWED_PATHS` is unset in HTTP mode, local file-input tools (`*-to-markdown`, `convert-local-file`, and `get-markdown-file`) fail closed with `isError: true` unless you explicitly opt out with `--allow-unrestricted-paths` or `MCP_ALLOW_UNRESTRICTED_PATHS=true`, while Web URL and Git Repository tools remain available. Keep `--host=127.0.0.1` for local use, or place the server behind an authenticating reverse proxy with `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS` configured.
 
@@ -231,6 +237,13 @@ Normal installs consume the committed lockfiles; they do not upgrade packages.
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
+
+## More MCP & CLI Projects
+
+- **[fetch-mcp](https://fetch.zach.dev)** — Lightweight, SSRF-hardened MCP server and CLI for fetching public web pages as HTML, Markdown, Readability articles, text, JSON, or YouTube transcripts.
+- **[gtasks-mcp](https://github.com/zcaceres/gtasks-mcp)** — Google Tasks MCP server for managing task lists and to-dos from AI agents.
+- **[spotify-cli](https://spotify-cli.zach.dev)** — Control Spotify playback, search tracks, and manage playlists from your AI agent or terminal.
+- **[builtwith-mcp](https://builtwith.zach.dev)** — Query website technology stacks via BuiltWith over MCP or the CLI.
 
 ## License
 
