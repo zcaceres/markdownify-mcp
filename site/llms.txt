@@ -1,6 +1,6 @@
 # Markdownify MCP
 
-> A stateless, single-operator Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, public web URLs, and public Git repositories into clean, agent-ready Markdown and retrieves existing local Markdown files.
+> A stateless Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, public web URLs, and public Git repositories into clean, agent-ready Markdown and retrieves existing local Markdown files.
 
 - Docs: https://markdownify.zach.dev/
 - Repository: https://github.com/zcaceres/markdownify-mcp
@@ -44,8 +44,8 @@ Writes verbatim Markdown to `stdout` (exit `0`), or single-line JSON (`{ markdow
 {
   "mcpServers": {
     "markdownify": {
-      "command": "node",
-      "args": ["/path/to/markdownify-mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "mcp-markdownify-server"],
       "env": {
         "MD_ALLOWED_PATHS": "/path/to/docs"
       }
@@ -54,12 +54,18 @@ Writes verbatim Markdown to `stdout` (exit `0`), or single-line JSON (`{ markdow
 }
 ```
 
+Or add directly in Claude Code:
+
+```sh
+claude mcp add markdownify -e MD_ALLOWED_PATHS="$HOME/Documents" -- npx -y mcp-markdownify-server
+```
+
 ### Streamable HTTP
 
 Stateless Streamable HTTP transport serving `/mcp` and `/` (loopback `127.0.0.1:3000` by default):
 
 ```sh
-MD_ALLOWED_PATHS=/path/to/docs bun dist/index.js --transport=http --port=3000
+MD_ALLOWED_PATHS=/path/to/docs npx -y mcp-markdownify-server --http --port 3000
 ```
 
 ### Docker (Slim PDF profile)

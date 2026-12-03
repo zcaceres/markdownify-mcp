@@ -6,7 +6,7 @@
 		<title>Markdownify MCP — Files, Web &amp; Repos to Markdown</title>
 		<meta
 			name="description"
-			content="A stateless, single-operator MCP server (SDK v2) that turns PDFs, Office docs, web pages, YouTube transcripts, audio, and Git repositories into agent-ready Markdown."
+			content="MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts, audio, and Git repositories into Markdown."
 		/>
 		<link rel="canonical" href="https://markdownify.zach.dev/" />
 		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -16,7 +16,7 @@
 		<meta property="og:title" content="Markdownify MCP — Files, Web &amp; Repos to Markdown" />
 		<meta
 			property="og:description"
-			content="A stateless, single-operator MCP server that converts PDFs, Office docs, web pages, YouTube transcripts, audio, and Git repositories into clean Markdown."
+			content="MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts, audio, and Git repositories into Markdown."
 		/>
 		<meta property="og:url" content="https://markdownify.zach.dev/" />
 		<meta property="og:image" content="https://markdownify.zach.dev/logo.jpg" />
@@ -144,7 +144,7 @@
 						</a>
 						<a class="sidebar-link" href="#docker">
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
-							<span>Docker (Slim PDF)</span>
+							<span>Docker</span>
 						</a>
 						<a class="sidebar-link" href="#env">
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
@@ -156,7 +156,7 @@
 						<p class="sidebar-group-label">Security</p>
 						<a class="sidebar-link" href="#security">
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
-							<span>Paths &amp; SSRF Model</span>
+							<span>Security</span>
 						</a>
 						<a class="sidebar-link" href="#migration">
 							<span class="sidebar-chevron" aria-hidden="true">›</span>
@@ -194,17 +194,13 @@
 				<!-- Hero -->
 				<section id="overview" class="hero-section">
 					<div class="hero-copy">
-						<div class="hero-eyebrow">
-							<span class="teal-badge">MCP SDK v2</span>
-							<span class="eyebrow-meta">STDIO · STREAMABLE HTTP · DOCKER</span>
-						</div>
-						<h1 class="hero-title">Convert files, web &amp; repos into clean Markdown.</h1>
+						<h1 class="hero-title">Convert files, web &amp; repos into Markdown.</h1>
 						<p class="hero-lead">
-							A stateless, single-operator MCP server that turns PDFs, Office docs, web pages,
-							YouTube transcripts, audio, and Git repositories into agent-ready Markdown.
+							MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts,
+							audio, and Git repositories into Markdown.
 						</p>
 						<div class="hero-actions">
-							<a class="btn btn-primary" href="#quickstart">Quickstart Guide</a>
+							<a class="btn btn-primary" href="#quickstart">Quickstart</a>
 							<a
 								class="btn btn-secondary"
 								href="https://github.com/zcaceres/markdownify-mcp"
@@ -233,8 +229,9 @@
 							<span class="section-num">01</span>
 							<h2 class="section-title">Quickstart</h2>
 						</div>
-						<span class="section-meta">Node.js &gt;= 22 · Bun · uv</span>
 					</div>
+
+					<p class="section-prose">Requires Node.js 22+ and <code>uv</code> (Python 3.11–3.14).</p>
 
 					<div class="terminal-card" data-tabs>
 						<div class="terminal-bar">
@@ -254,10 +251,20 @@
 									type="button"
 									role="tab"
 									aria-selected="false"
+									aria-controls="qs-cli"
+									data-filename="terminal"
+								>
+									CLI
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
 									aria-controls="qs-http"
 									data-filename="terminal"
 								>
-									Streamable HTTP
+									HTTP
 								</button>
 								<button
 									class="tab-btn"
@@ -281,8 +288,8 @@
 								<pre class="terminal-pre"><code>{
   "mcpServers": {
     "markdownify": {
-      "command": "node",
-      "args": ["/path/to/markdownify-mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "mcp-markdownify-server"],
       "env": {
         "MD_ALLOWED_PATHS": "/path/to/docs"
       }
@@ -291,9 +298,15 @@
 }</code></pre>
 							</div>
 
+							<div id="qs-cli" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>npm install -g mcp-markdownify-server
+mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf</code></pre>
+							</div>
+
 							<div id="qs-http" class="tab-panel" role="tabpanel" hidden>
 								<pre class="terminal-pre"><code>MD_ALLOWED_PATHS=/path/to/docs \
-  bun dist/index.js --transport=http --port=3000</code></pre>
+  npx -y mcp-markdownify-server --http --port 3000</code></pre>
 							</div>
 
 							<div id="qs-docker" class="tab-panel" role="tabpanel" hidden>
@@ -306,10 +319,7 @@ docker run --rm -i \
 						</div>
 					</div>
 
-					<p class="section-prose">
-						To build from source, install locked JS and Python dependencies (<code>uv</code> syncs
-						MarkItDown into <code>.venv</code> during <code>preinstall</code>) and compile:
-					</p>
+					<p class="section-prose">Or clone and build from source with Bun:</p>
 
 					<div class="terminal-card">
 						<div class="terminal-bar">
@@ -328,58 +338,77 @@ bun run build</code></pre>
 				</section>
 
 				<!-- 02 MCP Clients -->
-				<section id="clients" class="doc-section">
+				<section id="clients" class="doc-section" data-tabs>
 					<div class="section-header">
 						<div class="section-heading-group">
 							<span class="section-num">02</span>
 							<h2 class="section-title">MCP Clients</h2>
 						</div>
-						<span class="section-meta">Claude · Gemini · OpenAI</span>
 					</div>
 
 					<p class="section-prose">
-						Point Claude Desktop, Claude Code, Gemini CLI, Codex CLI, or any MCP v2 client at
-						<code>dist/index.js</code> over <code>stdio</code>. Tool schemas use flat, Gemini-safe
-						JSON Schema definitions with complete explicit <code>ToolAnnotations</code>,
-						<code>Tool.title</code>, and typed <code>outputSchema</code>.
+						Compatible with Claude Desktop, Claude Code, Gemini CLI, Codex CLI, Cursor, and MCP
+						Inspector.
 					</p>
 
-					<ul class="rule-list">
-						<li>
-							<span class="rule-marker">01</span>
-							<span>
-								<strong>Bounded local reads:</strong> Set <code>MD_ALLOWED_PATHS</code> to limit
-								which directories the server may read in <code>stdio</code> mode (optional in stdio;
-								required in HTTP mode).
-							</span>
-						</li>
-						<li>
-							<span class="rule-marker">02</span>
-							<span>
-								<strong>Classic toolset:</strong> Pass <code>--toolset=classic</code> in
-								<code>args</code> (or <code>MCP_TOOLSET=classic</code> in <code>env</code>) if an
-								existing v1 prompt expects the classic format-specific tool names.
-							</span>
-						</li>
-						<li>
-							<span class="rule-marker">03</span>
-							<span>
-								<strong>Strict validation:</strong> Unknown or cross-tool argument keys (such as
-								<code>file_path</code> instead of <code>filepath</code>) fail cleanly with a
-								single-line <code>isError: true</code> response.
-							</span>
-						</li>
-					</ul>
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<div class="tab-group" role="tablist" aria-label="MCP client setup">
+								<button
+									class="tab-btn is-active"
+									type="button"
+									role="tab"
+									aria-selected="true"
+									aria-controls="client-claude-code"
+									data-filename="terminal"
+								>
+									Claude Code
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
+									aria-controls="client-inspector"
+									data-filename="terminal"
+								>
+									MCP Inspector
+								</button>
+							</div>
+							<div class="terminal-bar-right">
+								<span class="terminal-filename" data-tab-filename>terminal</span>
+								<button class="copy-btn" type="button" data-copy-btn data-copy-active>Copy</button>
+							</div>
+						</div>
+
+						<div class="terminal-body">
+							<div id="client-claude-code" class="tab-panel" role="tabpanel">
+								<pre class="terminal-pre"><code>claude mcp add markdownify \
+  -e MD_ALLOWED_PATHS="$HOME/Documents" \
+  -- npx -y mcp-markdownify-server</code></pre>
+							</div>
+
+							<div id="client-inspector" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>npx @modelcontextprotocol/inspector \
+  npx -y mcp-markdownify-server</code></pre>
+							</div>
+						</div>
+					</div>
+
+					<p class="mono-footnote">
+						For Claude Desktop, Cursor, or Gemini CLI, paste the mcp.json snippet from Quickstart.
+						Set MD_ALLOWED_PATHS to restrict local file reads, or pass --toolset=classic for the
+						11 v1 tool names.
+					</p>
 				</section>
 
-				<!-- 03 MCP Tools & Toolsets -->
+				<!-- 03 MCP Tools -->
 				<section id="tools" class="doc-section" data-tabs>
 					<div class="section-header">
 						<div class="section-heading-group">
 							<span class="section-num">03</span>
-							<h2 class="section-title">MCP Tools &amp; Toolsets</h2>
+							<h2 class="section-title">MCP Tools</h2>
 						</div>
-						<span class="section-meta">compact default · classic opt-in</span>
 					</div>
 
 					<div class="toolset-bar">
@@ -403,7 +432,6 @@ bun run build</code></pre>
 								Classic (--toolset=classic)
 							</button>
 						</div>
-						<span class="section-meta">text + structuredContent</span>
 					</div>
 
 					<div id="tools-compact" class="tab-panel" role="tabpanel">
@@ -411,33 +439,32 @@ bun run build</code></pre>
 							<div class="spec-row">
 								<span class="spec-key">convert-web-url</span>
 								<span class="spec-desc">
-									Convert web pages, YouTube transcripts, Bing searches, or remote documents to
-									Markdown with hop-by-hop SSRF guards.
+									Convert web pages, YouTube transcripts, Bing searches, or hosted documents to
+									Markdown.
 								</span>
 								<span class="spec-tag">open-world</span>
 							</div>
 							<div class="spec-row">
 								<span class="spec-key">convert-local-file</span>
 								<span class="spec-desc">
-									Convert local PDF, DOCX, PPTX, XLSX, image, or audio files to Markdown within
-									<code>MD_ALLOWED_PATHS</code>.
+									Convert local PDF, DOCX, PPTX, XLSX, image, or audio files to Markdown.
 								</span>
 								<span class="spec-tag">local-fs</span>
 							</div>
 							<div class="spec-row">
 								<span class="spec-key">convert-git-repo</span>
 								<span class="spec-desc">
-									Convert a public Git repository (<code>http(s)</code> URL or
-									<code>owner/repo</code> shorthand) into a single Markdown document via Repomix,
-									with optional <code>branch</code> and <code>compress</code>.
+									Pack a public Git repository (<code>http(s)</code> URL or
+									<code>owner/repo</code>) into Markdown via Repomix, with optional
+									<code>branch</code> and <code>compress</code>.
 								</span>
 								<span class="spec-tag">open-world</span>
 							</div>
 							<div class="spec-row">
 								<span class="spec-key">get-markdown-file</span>
 								<span class="spec-desc">
-									Retrieve an existing local <code>.md</code> or <code>.markdown</code> file verbatim
-									alongside its resolved <code>realpath</code>.
+									Read an existing local <code>.md</code> or <code>.markdown</code> file verbatim
+									with its resolved <code>realpath</code>.
 								</span>
 								<span class="spec-tag">local-fs</span>
 							</div>
@@ -508,14 +535,14 @@ bun run build</code></pre>
 							<div class="spec-row">
 								<span class="spec-key">git-repo-to-markdown</span>
 								<span class="spec-desc">
-									Convert a public Git repository into a single Markdown document via Repomix.
+									Pack a public Git repository into Markdown via Repomix.
 								</span>
 								<span class="spec-tag">open-world</span>
 							</div>
 							<div class="spec-row">
 								<span class="spec-key">get-markdown-file</span>
 								<span class="spec-desc">
-									Retrieve an existing local Markdown file verbatim with its resolved
+									Read an existing local Markdown file verbatim with its resolved
 									<code>realpath</code>.
 								</span>
 								<span class="spec-tag">local-fs</span>
@@ -524,27 +551,58 @@ bun run build</code></pre>
 					</div>
 
 					<p class="mono-footnote">
-						Need the classic format-specific tools? Pass --toolset=classic or set
-						MCP_TOOLSET=classic. Successful calls return full untruncated Markdown in both
-						<code>content</code> and <code>structuredContent</code> (omitted when
-						<code>isError: true</code>).
+						Tools return untruncated Markdown in both <code>content</code> and
+						<code>structuredContent</code> (omitted when <code>isError: true</code>).
 					</p>
 				</section>
 
-				<!-- 04 Streamable HTTP -->
-				<section id="http" class="doc-section">
+				<!-- 04 Standalone CLI -->
+				<section id="cli" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
 							<span class="section-num">04</span>
-							<h2 class="section-title">Streamable HTTP</h2>
+							<h2 class="section-title">Standalone CLI</h2>
 						</div>
-						<span class="section-meta">127.0.0.1:3000/mcp · stateless</span>
 					</div>
 
 					<p class="section-prose">
-						Run Markdownify as a stateless Streamable HTTP MCP server listening on
-						<code>/mcp</code> and <code>/</code>. CLI flags take precedence over environment
-						variables, and unknown flags fail fast at startup.
+						<code>mcp-markdownify</code> writes verbatim Markdown to <code>stdout</code> (exit
+						<code>0</code>) and errors to <code>stderr</code> (exit <code>1</code>). Relative paths
+						resolve against your current directory, and <code>--json</code> outputs
+						<code>{"markdown"}</code> or <code>{"path", "markdown"}</code>.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">mcp-markdownify</span>
+							<button class="copy-btn" type="button" data-copy-btn data-copy-target="cli-cmd">
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="cli-cmd" class="terminal-pre"><code>mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+mcp-markdownify read ./README.md --json
+mcp-markdownify file -- -leading-dash.pdf</code></pre>
+						</div>
+					</div>
+				</section>
+
+				<!-- 05 Streamable HTTP -->
+				<section id="http" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">05</span>
+							<h2 class="section-title">Streamable HTTP</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						Serves stateless MCP over <code>POST /mcp</code> and <code>POST /</code> on
+						<code>127.0.0.1:3000</code> by default. There is no built-in auth — keep it on loopback,
+						or run it behind an authenticating reverse proxy with <code>MCP_ALLOWED_HOSTS</code> and
+						<code>MCP_ALLOWED_ORIGINS</code>.
 					</p>
 
 					<div class="terminal-card">
@@ -556,33 +614,24 @@ bun run build</code></pre>
 						</div>
 						<div class="terminal-body">
 							<pre id="http-cmd" class="terminal-pre"><code>MD_ALLOWED_PATHS=/path/to/docs \
-  bun dist/index.js --transport=http --host=127.0.0.1 --port=3000</code></pre>
+  npx -y mcp-markdownify-server --http --host 127.0.0.1 --port 3000</code></pre>
 						</div>
 					</div>
-
-					<p class="mono-footnote">
-						HTTP mode has no built-in authentication. Keep --host=127.0.0.1 for local use, or place
-						the server behind an authenticating reverse proxy with MCP_ALLOWED_HOSTS and
-						MCP_ALLOWED_ORIGINS configured.
-					</p>
 				</section>
 
-				<!-- 05 Docker (Slim PDF) -->
+				<!-- 06 Docker -->
 				<section id="docker" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
-							<span class="section-num">05</span>
-							<h2 class="section-title">Docker (Slim PDF)</h2>
+							<span class="section-num">06</span>
+							<h2 class="section-title">Docker</h2>
 						</div>
-						<span class="section-meta">markitdown[pdf] · stdio &amp; http</span>
 					</div>
 
 					<p class="section-prose">
-						The container image installs the locked slim <code>pdf</code> profile
-						(<code>uv sync --locked --extra pdf</code>). PDFs, webpages, Git repositories, Markdown
-						files, and image metadata work out of the box; Office documents and audio transcription
-						require the full local install (<code>markitdown[all]</code>) and return an actionable
-						error in slim containers.
+						The container image uses the slim <code>markitdown[pdf]</code> profile. PDFs, webpages,
+						Git repos, Markdown files, and image metadata work in Docker; DOCX, XLSX, PPTX, and
+						audio transcription require a local <code>markitdown[all]</code> install.
 					</p>
 
 					<div class="terminal-card">
@@ -603,36 +652,41 @@ bun run build</code></pre>
   -v "$HOME/Documents:/data:ro" \
   -e MD_ALLOWED_PATHS=/data \
   -e MCP_ALLOWED_HOSTS=127.0.0.1:3000,localhost:3000 \
-  markdownify-mcp --transport=http --host=0.0.0.0 --port=3000</code></pre>
+  markdownify-mcp --http --host 0.0.0.0 --port 3000</code></pre>
 						</div>
 					</div>
 
 					<p class="mono-footnote">
-						Mount host folders into the container and pass container paths (e.g. /data/report.pdf)
-						with MD_ALLOWED_PATHS matching the mounted directories.
+						Mount host directories into the container and pass container paths (e.g. /data/report.pdf)
+						with MD_ALLOWED_PATHS matching the mount.
 					</p>
 				</section>
 
-				<!-- 06 Env Vars & Limits -->
+				<!-- 07 Env Vars & Limits -->
 				<section id="env" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
-							<span class="section-num">06</span>
+							<span class="section-num">07</span>
 							<h2 class="section-title">Env Vars &amp; Limits</h2>
 						</div>
-						<span class="section-meta">CLI flags override env vars</span>
 					</div>
+
+					<p class="section-prose">
+						CLI flags take precedence over env vars (both <code>--flag=value</code> and
+						<code>--flag value</code> work). Unknown flags and invalid <code>MD_*</code> limits fail
+						fast at startup.
+					</p>
 
 					<div class="spec-table">
 						<div class="spec-row">
-							<span class="spec-key spec-key-wide">--transport / MCP_TRANSPORT</span>
+							<span class="spec-key spec-key-wide">--transport / --http / MCP_TRANSPORT</span>
 							<span class="spec-desc">Transport mode: <code>stdio</code> or <code>http</code>.</span>
 							<span class="spec-default">stdio</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">--toolset / MCP_TOOLSET</span>
 							<span class="spec-desc">
-								Active toolset: <code>compact</code> (default) or <code>classic</code> (opt-in).
+								Active toolset: <code>compact</code> (4 tools) or <code>classic</code> (11 tools).
 							</span>
 							<span class="spec-default">compact</span>
 						</div>
@@ -649,54 +703,53 @@ bun run build</code></pre>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MCP_ALLOWED_HOSTS</span>
 							<span class="spec-desc">
-								Comma-separated allowed <code>Host</code> headers (env-only; HTTP 403 on mismatch).
+								Comma-separated allowed <code>Host</code> headers (HTTP 403 on mismatch).
 							</span>
 							<span class="spec-default">loopback hosts</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MCP_ALLOWED_ORIGINS</span>
 							<span class="spec-desc">
-								Comma-separated allowed browser <code>Origin</code> headers (env-only; HTTP 403 on
-								mismatch).
+								Comma-separated allowed browser <code>Origin</code> headers (HTTP 403 on mismatch).
 							</span>
 							<span class="spec-default">loopback origins</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MD_ALLOWED_PATHS</span>
 							<span class="spec-desc">
-								Path-delimiter-separated directories permitted for local reads after
-								<code>~</code> expansion and <code>realpath</code> resolution.
+								Path-delimiter-separated directories allowed for local reads after
+								<code>~</code> expansion and <code>realpath</code>.
 							</span>
 							<span class="spec-default">unset (fail-closed in http)</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MCP_ALLOW_UNRESTRICTED_PATHS</span>
 							<span class="spec-desc">
-								Or <code>--allow-unrestricted-paths</code>: opt out of HTTP fail-closed local file
-								blocking when <code>MD_ALLOWED_PATHS</code> is unset.
+								Or <code>--allow-unrestricted-paths</code>: allow local file tools in HTTP mode
+								without <code>MD_ALLOWED_PATHS</code>.
 							</span>
 							<span class="spec-default">false</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MARKITDOWN_PATH / REPOMIX_PATH</span>
 							<span class="spec-desc">
-								Explicit executable overrides for MarkItDown and Repomix subprocesses.
+								Explicit executable overrides for MarkItDown and Repomix.
 							</span>
 							<span class="spec-default">.venv / node_modules</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MD_FETCH_TIMEOUT_MS</span>
-							<span class="spec-desc">Per-request Web URL HTTP fetch timeout in milliseconds.</span>
+							<span class="spec-desc">Web URL HTTP fetch timeout in milliseconds.</span>
 							<span class="spec-default">30000</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MD_MAX_DOWNLOAD_BYTES</span>
-							<span class="spec-desc">Maximum downloaded response size in bytes for Web URLs.</span>
+							<span class="spec-desc">Max downloaded response size in bytes for Web URLs.</span>
 							<span class="spec-default">26214400 (25 MB)</span>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MD_MAX_REDIRECTS</span>
-							<span class="spec-desc">Maximum HTTP redirect hops followed (every hop validated).</span>
+							<span class="spec-desc">Max HTTP redirect hops followed per Web URL.</span>
 							<span class="spec-default">10</span>
 						</div>
 						<div class="spec-row">
@@ -706,44 +759,19 @@ bun run build</code></pre>
 						</div>
 						<div class="spec-row">
 							<span class="spec-key spec-key-wide">MD_REPOMIX_TIMEOUT_MS</span>
-							<span class="spec-desc">Subprocess timeout for Repomix Git repository packing.</span>
+							<span class="spec-desc">Subprocess timeout for Repomix Git repo packing.</span>
 							<span class="spec-default">120000</span>
 						</div>
 					</div>
 				</section>
 
-				<!-- 07 Paths & SSRF Model -->
+				<!-- 08 Security -->
 				<section id="security" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
-							<span class="section-num">07</span>
-							<h2 class="section-title">Paths &amp; SSRF Model</h2>
+							<span class="section-num">08</span>
+							<h2 class="section-title">Security</h2>
 						</div>
-						<span class="section-meta">fail-closed boundaries</span>
-					</div>
-
-					<div class="callout-strip">
-						<div class="callout-body">
-							<div class="callout-heading">
-								<span class="callout-badge">SECURITY MODEL</span>
-								<h3 class="callout-title">Fail-closed by default, never silent.</h3>
-							</div>
-							<p class="callout-text">
-								Validates every Web URL redirect hop and pins outbound HTTP(S) and Git connections
-								to validated public IPv4/IPv6 addresses, resolves local file paths via
-								<code>realpath</code> against <code>MD_ALLOWED_PATHS</code>, blocks local file tools
-								in HTTP mode until configured, and enforces <code>Host</code>/<code>Origin</code>
-								403 checks.
-							</p>
-						</div>
-						<a
-							class="btn btn-secondary btn-compact"
-							href="https://github.com/zcaceres/markdownify-mcp#usage-with-http-streamable-http-transport"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Read on GitHub ↗
-						</a>
 					</div>
 
 					<ul class="rule-list">
@@ -751,112 +779,74 @@ bun run build</code></pre>
 							<span class="rule-marker">SSRF</span>
 							<span>
 								Non-<code>http(s)</code> schemes and loopback, link-local, RFC1918, and reserved
-								IPv4/IPv6 addresses are rejected on the initial URL and every redirect hop, with
-								connect-time IP pinning on Web URL fetches and proxy-pinned outbound TCP connections
-								for Git repositories to prevent DNS rebinding. Non-2xx responses and unconverted raw
-								HTML JS shells fail cleanly.
+								IPv4/IPv6 ranges are blocked on the initial URL and every redirect hop, with
+								connect-time IP pinning on Web URLs and proxy-pinned TCP connections for Git repos
+								to prevent DNS rebinding. Non-2xx responses and unconverted raw HTML return errors.
 							</span>
 						</li>
 						<li>
 							<span class="rule-marker">PATH</span>
 							<span>
-								Local file tools require absolute or <code>~/</code> paths, resolve symlinks via
-								<code>realpath</code> before checking existence, verify the target is a readable
-								regular file, and fail closed if <code>MD_ALLOWED_PATHS</code> is empty or
-								delimiter-only.
+								MCP local file tools require absolute or <code>~/</code> paths, resolve symlinks
+								via <code>realpath</code> before checking existence, verify a readable regular file,
+								and fail closed if <code>MD_ALLOWED_PATHS</code> is set empty or delimiter-only.
 							</span>
 						</li>
 						<li>
 							<span class="rule-marker">HTTP</span>
 							<span>
-								When running over Streamable HTTP with <code>MD_ALLOWED_PATHS</code> unset, local
-								file tools return <code>isError: true</code> unless
-								<code>--allow-unrestricted-paths</code> is passed, while Web URL and Git repository
-								tools stay available.
+								In HTTP mode with <code>MD_ALLOWED_PATHS</code> unset, local file tools return
+								<code>isError: true</code> unless <code>--allow-unrestricted-paths</code> is set,
+								while Web URL and Git repo tools stay enabled. Invalid <code>Host</code> and
+								<code>Origin</code> headers return HTTP 403.
 							</span>
 						</li>
 					</ul>
 				</section>
 
-				<!-- 08 v2.0 Migration -->
+				<!-- 09 v2.0 Migration -->
 				<section id="migration" class="doc-section">
 					<div class="section-header">
 						<div class="section-heading-group">
-							<span class="section-num">08</span>
+							<span class="section-num">09</span>
 							<h2 class="section-title">v2.0 Migration</h2>
 						</div>
-						<span class="section-meta">upgrading from v1.x</span>
 					</div>
 
 					<ul class="rule-list">
 						<li>
 							<span class="rule-marker">01</span>
 							<span>
-								<strong>Compact toolset is now the default:</strong> Update prompts to call
-								<code>convert-web-url</code>, <code>convert-local-file</code>,
-								<code>convert-git-repo</code>, and <code>get-markdown-file</code>, or opt back into
-								the classic tool names with <code>--toolset=classic</code> /
-								<code>MCP_TOOLSET=classic</code>.
+								<strong>Compact toolset by default:</strong> Use <code>convert-web-url</code>,
+								<code>convert-local-file</code>, <code>convert-git-repo</code>, and
+								<code>get-markdown-file</code>, or pass <code>--toolset=classic</code> /
+								<code>MCP_TOOLSET=classic</code> for the v1 tool names.
 							</span>
 						</li>
 						<li>
 							<span class="rule-marker">02</span>
 							<span>
-								<strong>HTTP mode fails closed for local files:</strong> Pass
-								<code>MD_ALLOWED_PATHS</code> (or explicitly opt out with
-								<code>--allow-unrestricted-paths</code>) when serving local files over Streamable
-								HTTP.
+								<strong>HTTP local files fail closed:</strong> Set <code>MD_ALLOWED_PATHS</code>
+								(or <code>--allow-unrestricted-paths</code>) when serving local files over HTTP.
 							</span>
 						</li>
 						<li>
 							<span class="rule-marker">03</span>
 							<span>
-								<strong>Absolute or <code>~/</code> paths required:</strong> Bare relative paths
-								are rejected at the tool boundary.
+								<strong>No bare relative MCP paths:</strong> Pass absolute or <code>~/</code>
+								paths to MCP file tools (relative paths still work in the <code>mcp-markdownify</code>
+								CLI).
 							</span>
 						</li>
 						<li>
 							<span class="rule-marker">04</span>
 							<span>
-								<strong>Strict argument keys:</strong> Extra or mistyped argument keys are rejected
-								with <code>isError: true</code> instead of being silently ignored.
+								<strong>Strict arguments &amp; startup limits:</strong> Unknown tool argument keys
+								return <code>isError: true</code>, and invalid <code>MD_*</code> limit env vars
+								exit <code>1</code> at startup.
 							</span>
 						</li>
 					</ul>
-				</section>
-
-				<!-- 09 Standalone CLI -->
-				<section id="cli" class="doc-section">
-					<div class="section-header">
-						<div class="section-heading-group">
-							<span class="section-num">09</span>
-							<h2 class="section-title">Standalone CLI</h2>
-						</div>
-						<span class="section-meta">mcp-markdownify · pipeable stdout</span>
-					</div>
-
-					<p class="section-prose">
-						Run conversions directly from any terminal or shell script with
-						<code>mcp-markdownify</code> over the same shared domain core. Relative file paths
-						resolve against your working directory, <code>MD_ALLOWED_PATHS</code> matches MCP
-						<code>stdio</code> semantics, and <code>--json</code> emits structured payloads matching
-						MCP <code>structuredContent</code>.
-					</p>
-
-					<div class="terminal-card">
-						<div class="terminal-bar">
-							<span class="terminal-filename">mcp-markdownify</span>
-							<button class="copy-btn" type="button" data-copy-btn data-copy-target="cli-cmd">
-								Copy
-							</button>
-						</div>
-						<div class="terminal-body">
-							<pre id="cli-cmd" class="terminal-pre"><code>mcp-markdownify web https://example.com
-mcp-markdownify file ./report.pdf
-mcp-markdownify repo octocat/Hello-World --branch main --compress
-mcp-markdownify read ./README.md --json</code></pre>
-						</div>
-					</div>
 				</section>
 
 				<!-- 10 More Projects -->
@@ -866,11 +856,7 @@ mcp-markdownify read ./README.md --json</code></pre>
 							<span class="section-num">10</span>
 							<h2 class="section-title">More Projects</h2>
 						</div>
-						<span class="section-meta">MCP servers &amp; agent CLIs by zach.dev</span>
 					</div>
-					<p class="section-intro">
-						Other MCP servers and agent-friendly command-line tools I build and maintain.
-					</p>
 
 					<div class="spec-table">
 						<a

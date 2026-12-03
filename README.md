@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/mcp-markdownify-server.svg)](https://www.npmjs.com/package/mcp-markdownify-server)
 [![docs](https://img.shields.io/badge/docs-markdownify.zach.dev-007A7A.svg)](https://markdownify.zach.dev)
 
-Markdownify is a single-operator, stateless Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, web URLs, and public Git repositories to Markdown and retrieves existing Markdown files.
+Markdownify is a stateless Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, web URLs, and public Git repositories to Markdown and retrieves existing Markdown files.
 
 **Docs:** [markdownify.zach.dev](https://markdownify.zach.dev) · **LLM-friendly docs:** [markdownify.zach.dev/llms.txt](https://markdownify.zach.dev/llms.txt)
 
@@ -88,20 +88,26 @@ mcp-markdownify file -- -report.pdf
 
 ## Usage with MCP Clients (stdio)
 
-Add Markdownify MCP to your desktop or CLI MCP client configuration (Claude Desktop, Claude Code, Gemini CLI, Codex CLI, etc.):
+Works out of the box with Claude Desktop, Claude Code, Gemini CLI, Codex CLI, Cursor, and MCP Inspector:
 
 ```json
 {
 	"mcpServers": {
 		"markdownify": {
-			"command": "node",
-			"args": ["{ABSOLUTE PATH TO REPO}/dist/index.js"],
+			"command": "npx",
+			"args": ["-y", "mcp-markdownify-server"],
 			"env": {
 				"MD_ALLOWED_PATHS": "/path/to/allowed/docs"
 			}
 		}
 	}
 }
+```
+
+Or in Claude Code:
+
+```sh
+claude mcp add markdownify -e MD_ALLOWED_PATHS="$HOME/Documents" -- npx -y mcp-markdownify-server
 ```
 
 Markdownify MCP defaults to the 4-tool `compact` Toolset. Pass `"--toolset=classic"` in `args` (or set `"MCP_TOOLSET": "classic"` in `env`) to expose the 11 format-specific classic tools for legacy v1 clients. `MD_ALLOWED_PATHS` is optional in `stdio` mode (unrestricted when unset), and recommended whenever you want to bound local filesystem reads.
@@ -111,13 +117,13 @@ Markdownify MCP defaults to the 4-tool `compact` Toolset. Pass `"--toolset=class
 By default the server runs over `stdio`. To run it as a stateless Streamable HTTP server (listening on `127.0.0.1:3000/mcp` by default):
 
 ```sh
-MD_ALLOWED_PATHS=/path/to/docs bun dist/index.js --transport=http --port=3000
+MD_ALLOWED_PATHS=/path/to/docs npx -y mcp-markdownify-server --http --port 3000
 ```
 
 Or via environment variables:
 
 ```sh
-MCP_TRANSPORT=http MCP_PORT=3000 MD_ALLOWED_PATHS=/path/to/docs bun dist/index.js
+MCP_TRANSPORT=http MCP_PORT=3000 MD_ALLOWED_PATHS=/path/to/docs npx -y mcp-markdownify-server
 ```
 
 ### Server Configuration Flags & Environment Variables

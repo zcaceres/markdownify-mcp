@@ -52,7 +52,7 @@ export const serverMetadata = (): ServerMetadata => ({
 	title: "Markdownify MCP",
 	version: "2.0.0",
 	description:
-		"Single-operator, stateless MCP server for converting webpages, YouTube videos, Bing search pages, remote Git repositories, and local documents into Markdown.",
+		"Stateless MCP server for converting webpages, YouTube videos, Bing search pages, remote Git repositories, and local documents into Markdown.",
 	websiteUrl: "https://markdownify.zach.dev",
 });
 
