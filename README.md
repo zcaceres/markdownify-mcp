@@ -1,6 +1,6 @@
 # Markdownify MCP Server
 
-![markdownify mcp logo](logo.jpg)
+![markdownify mcp logo](https://raw.githubusercontent.com/zcaceres/markdownify-mcp/main/logo.jpg)
 
 [![npm version](https://img.shields.io/npm/v/mcp-markdownify-server.svg)](https://www.npmjs.com/package/mcp-markdownify-server)
 [![docs](https://img.shields.io/badge/docs-markdownify.zach.dev-007A7A.svg)](https://markdownify.zach.dev)
@@ -35,35 +35,38 @@ Markdownify is a stateless Model Context Protocol (MCP) server (`mcp-markdownify
 
 Prerequisites:
 
-- [Bun](https://bun.sh/) for JavaScript dependency management, builds, and tests.
-- Node.js 22 or later (also used by the Repomix CLI).
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) on `PATH` for locked Python setup.
-- Python 3.11–3.14. `uv` can install the development interpreter selected by `.python-version` if needed; Python 3.15 is not supported.
+- Node.js 22 or later (also used by Repomix).
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) on `PATH` with Python 3.11–3.14 (`uv` installs Python automatically if needed; Python 3.15 is not supported).
 
-1. Clone this repository
-2. Install dependencies:
+Run via `npx` (no clone required):
 
-   ```sh
-   bun install --frozen-lockfile
-   ```
+```sh
+npx -y mcp-markdownify-server
+```
 
-   The `preinstall` step runs `uv sync --locked --extra all --no-dev`, creating `.venv` and installing MarkItDown's full feature set at the exact versions in `uv.lock`. Setup fails if the lockfile is stale or Python installation fails. If dependency lifecycle scripts are disabled, run `node preinstall.js` manually.
+Or install globally to get both `mcp-markdownify-server` and the `mcp-markdownify` CLI:
 
-3. Build the project:
+```sh
+npm install -g mcp-markdownify-server
+```
 
-   ```sh
-   bun run build
-   ```
+During installation, `preinstall` runs `uv sync --locked --extra all --no-dev` to provision `.venv` with MarkItDown's full feature set at the exact versions in `uv.lock`. If lifecycle scripts are disabled, run `node preinstall.js` manually.
 
-4. Start the server (runs over `stdio` by default):
+### Building from source
 
-   ```sh
-   bun start
-   ```
+Requires [Bun](https://bun.sh/) in addition to Node.js 22+ and `uv`:
+
+```sh
+git clone https://github.com/zcaceres/markdownify-mcp.git
+cd markdownify-mcp
+bun install --frozen-lockfile
+bun run build
+bun start
+```
 
 ## Usage as a Standalone CLI (`mcp-markdownify`)
 
-In addition to the MCP server (`mcp-markdownify-server`), the package ships a standalone local CLI (`mcp-markdownify` / `dist/cli.js`) over the same shared domain core:
+The package also ships a standalone local CLI (`mcp-markdownify`):
 
 ```sh
 # Convert a public webpage, YouTube video, Bing page, or hosted document
@@ -88,7 +91,7 @@ mcp-markdownify file -- -report.pdf
 
 ## Usage with MCP Clients (stdio)
 
-Works out of the box with Claude Desktop, Claude Code, Gemini CLI, Codex CLI, Cursor, and MCP Inspector:
+Compatible with Claude Desktop, Claude Code, Gemini CLI, Codex CLI, Cursor, and MCP Inspector:
 
 ```json
 {
