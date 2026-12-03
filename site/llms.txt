@@ -1,0 +1,163 @@
+# Markdownify MCP
+
+> A stateless Model Context Protocol (MCP) server (`mcp-markdownify-server`, built on MCP TypeScript SDK v2) and standalone local CLI (`mcp-markdownify`) that converts local files, public web URLs, and public Git repositories into clean, agent-ready Markdown and retrieves existing local Markdown files.
+
+- Docs: https://markdownify.zach.dev/
+- Repository: https://github.com/zcaceres/markdownify-mcp
+- npm: https://www.npmjs.com/package/mcp-markdownify-server
+- Author: Zach Caceres — https://zach.dev · GitHub https://github.com/zcaceres · X https://x.com/zachcaceres
+- License: MIT
+
+## Prerequisites
+
+- Node.js >= 22 (also required by Repomix)
+- Bun (`https://bun.sh/`)
+- `uv` (`https://docs.astral.sh/uv/`) with Python 3.11–3.14 (Python 3.15 is not supported)
+
+## Install & Build
+
+```sh
+git clone https://github.com/zcaceres/markdownify-mcp.git
+cd markdownify-mcp
+bun install --frozen-lockfile
+bun run build
+```
+
+`preinstall` runs `uv sync --locked --extra all --no-dev` to provision `.venv` with MarkItDown's full feature set.
+
+## Quickstart
+
+### Standalone CLI (`mcp-markdownify`)
+
+```sh
+mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+mcp-markdownify read ./README.md [--json]
+```
+
+Writes verbatim Markdown to `stdout` (exit `0`), or single-line JSON (`{ markdown }` / `{ path, markdown }`) with `--json`; writes concise single-line errors to `stderr` with empty `stdout` and exit `1`. Relative paths resolve against `process.cwd()` and `MD_ALLOWED_PATHS` matches MCP `stdio` semantics.
+
+### MCP stdio (default)
+
+```json
+{
+  "mcpServers": {
+    "markdownify": {
+      "command": "npx",
+      "args": ["-y", "mcp-markdownify-server"],
+      "env": {
+        "MD_ALLOWED_PATHS": "/path/to/docs"
+      }
+    }
+  }
+}
+```
+
+Or add directly in Claude Code:
+
+```sh
+claude mcp add markdownify -e MD_ALLOWED_PATHS="$HOME/Documents" -- npx -y mcp-markdownify-server
+```
+
+### Streamable HTTP
+
+Stateless Streamable HTTP transport serving `/mcp` and `/` (loopback `127.0.0.1:3000` by default):
+
+```sh
+MD_ALLOWED_PATHS=/path/to/docs npx -y mcp-markdownify-server --http --port 3000
+```
+
+### Docker (Slim PDF profile)
+
+```sh
+docker build -t markdownify-mcp .
+
+# stdio
+docker run --rm -i \
+  -v "$HOME/Documents:/data:ro" \
+  -e MD_ALLOWED_PATHS=/data \
+  markdownify-mcp
+
+# Streamable HTTP
+docker run --rm \
+  -p 127.0.0.1:3000:3000 \
+  -v "$HOME/Documents:/data:ro" \
+  -e MD_ALLOWED_PATHS=/data \
+  -e MCP_ALLOWED_HOSTS=127.0.0.1:3000,localhost:3000 \
+  markdownify-mcp --transport=http --host=0.0.0.0 --port=3000
+```
+
+The Docker image installs the slim `pdf` profile (`uv sync --locked --extra pdf`). PDFs, webpages, Git repositories, Markdown files, and image metadata work in slim containers; DOCX, XLSX, PPTX, and audio transcription require the full local install (`markitdown[all]`).
+
+## MCP Tools & Toolsets
+
+Successful tool calls return full untruncated Markdown in both `content` text blocks and `structuredContent` (`{ markdown }` for conversions; `{ path, markdown }` for `get-markdown-file`). Error responses (`isError: true`) omit `structuredContent`. Unknown or cross-tool argument keys are rejected strictly.
+
+### Compact Toolset (default, `--toolset=compact`)
+
+- `convert-web-url` (`open-world`): Convert public `http(s)` webpages, YouTube transcripts, Bing searches, or hosted documents to Markdown with hop-by-hop SSRF validation.
+- `convert-local-file` (`local-fs`): Convert local PDF, DOCX, PPTX, XLSX, image, or audio files to Markdown within `MD_ALLOWED_PATHS`.
+- `convert-git-repo` (`open-world`): Convert a public Git repository (`http(s)` URL or GitHub `owner/repo` shorthand) into Markdown via Repomix, with optional `branch` and `compress`.
+- `get-markdown-file` (`local-fs`): Retrieve an existing local `.md` or `.markdown` file verbatim alongside its resolved `realpath`.
+
+### Classic Toolset (opt-in, `--toolset=classic` / `MCP_TOOLSET=classic`)
+
+- `webpage-to-markdown`: Convert public `http(s)` webpages and hosted documents to Markdown.
+- `youtube-to-markdown`: Convert YouTube video transcripts to Markdown.
+- `bing-search-to-markdown`: Convert Bing search result pages to Markdown.
+- `pdf-to-markdown`: Convert local PDF files to Markdown.
+- `docx-to-markdown`: Convert local DOCX files to Markdown (requires `markitdown[all]`).
+- `xlsx-to-markdown`: Convert local XLSX files to Markdown (requires `markitdown[all]`).
+- `pptx-to-markdown`: Convert local PPTX files to Markdown (requires `markitdown[all]`).
+- `image-to-markdown`: Extract EXIF/image metadata to Markdown without external vision LLMs.
+- `audio-to-markdown`: Transcribe local audio files to Markdown (requires `markitdown[all]` and network speech recognition).
+- `git-repo-to-markdown`: Convert a public Git repository into Markdown via Repomix.
+- `get-markdown-file`: Retrieve an existing local Markdown file verbatim with its resolved `realpath`.
+
+## Configuration Flags & Environment Variables
+
+CLI flags take precedence over environment variables and accept both `--flag=value` and `--flag value` forms (`--http` is shorthand for `--transport=http`). Invalid flags, missing flag values, invalid values, or invalid non-empty `MD_*` conversion limits fail fast at startup on stderr with exit code `1`. `tools/list` rejects unrecognized pagination `cursor` strings with JSON-RPC `-32602`.
+
+- `--transport=stdio|http` / `--http` / `MCP_TRANSPORT` (default: `stdio`): Transport mode (`--http` is shorthand for `--transport=http`).
+- `--toolset=compact|classic` / `MCP_TOOLSET` (default: `compact`): Active toolset.
+- `--host=HOST` / `MCP_HOST` (default: `127.0.0.1`): HTTP bind address.
+- `--port=N` / `MCP_PORT` (default: `3000`): HTTP port (`1`–`65535`; ignored in stdio).
+- `--help` / `--version`: Print usage or version to stdout and exit `0`.
+- `MCP_ALLOWED_HOSTS` (env-only; default: loopback hosts when bound to loopback): Comma-separated allowed `Host` headers (HTTP 403 on mismatch).
+- `MCP_ALLOWED_ORIGINS` (env-only; default: loopback origins when bound to loopback): Comma-separated allowed `Origin` headers (HTTP 403 on mismatch).
+- `MD_ALLOWED_PATHS` (default: unset; unrestricted in stdio, fail-closed in HTTP): Path-delimiter-separated directories permitted for local reads after `~` expansion and `realpath` resolution.
+- `--allow-unrestricted-paths` / `MCP_ALLOW_UNRESTRICTED_PATHS` (default: `false`): Opt out of HTTP fail-closed local file blocking when `MD_ALLOWED_PATHS` is unset.
+- `MARKITDOWN_PATH` (default: `<project>/.venv/bin/markitdown`, then `PATH`): Override `markitdown` executable path.
+- `REPOMIX_PATH` (default: `<project>/node_modules/.bin/repomix`, then `PATH`): Override `repomix` executable path.
+- `MD_FETCH_TIMEOUT_MS` (default: `30000`): Per-request Web URL HTTP fetch timeout in ms.
+- `MD_MAX_DOWNLOAD_BYTES` (default: `26214400`): Maximum downloaded response size in bytes (25 MB).
+- `MD_MAX_REDIRECTS` (default: `10`): Maximum HTTP redirect hops followed per Web URL conversion.
+- `MD_MARKITDOWN_TIMEOUT_MS` (default: `60000`): Subprocess timeout in ms for MarkItDown.
+- `MD_REPOMIX_TIMEOUT_MS` (default: `120000`): Subprocess timeout in ms for Repomix.
+
+## Security Model
+
+- **SSRF protection:** Non-`http(s)` schemes and loopback, link-local, RFC1918, and reserved IPv4/IPv6 ranges are blocked on the initial URL and every redirect hop, with connect-time IP pinning on Web URL fetches and proxy-pinned outbound TCP connections for Git repositories to prevent DNS rebinding. Non-2xx responses and unconverted raw HTML JS shells fail cleanly.
+- **Filesystem boundaries:** Local file tools require absolute or `~/` paths, resolve symlinks via `realpath` before existence checks, verify the target is a readable regular file, and fail closed if `MD_ALLOWED_PATHS` is empty or delimiter-only.
+- **HTTP transport:** No built-in authentication. Local file tools fail closed (`isError: true`) when `MD_ALLOWED_PATHS` is unset unless `--allow-unrestricted-paths` is explicitly set, while Web URL and Git repo tools remain available. Keep `--host=127.0.0.1` for local use or front with an authenticating reverse proxy and configure `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS`.
+
+## Upgrading from v1.x (v2.0 Breaking Changes)
+
+- Compact toolset is now the default (`--toolset=classic` or `MCP_TOOLSET=classic` restores classic tool names).
+- HTTP mode fails closed on local file tools unless `MD_ALLOWED_PATHS` or `--allow-unrestricted-paths` is set.
+- Local file tools require absolute or `~/` paths (bare relative paths are rejected).
+- Unknown or cross-tool argument keys are rejected strictly with `isError: true`.
+
+## Documentation Links
+
+- [Overview & Quickstart](https://markdownify.zach.dev/#quickstart)
+- [MCP Clients](https://markdownify.zach.dev/#clients)
+- [MCP Tools & Toolsets](https://markdownify.zach.dev/#tools)
+- [Streamable HTTP](https://markdownify.zach.dev/#http)
+- [Docker (Slim PDF)](https://markdownify.zach.dev/#docker)
+- [Env Vars & Limits](https://markdownify.zach.dev/#env)
+- [Paths & SSRF Model](https://markdownify.zach.dev/#security)
+- [v2.0 Migration](https://markdownify.zach.dev/#migration)
+- [More Projects](https://markdownify.zach.dev/#more-projects)
+- [README.md](https://github.com/zcaceres/markdownify-mcp/blob/main/README.md)

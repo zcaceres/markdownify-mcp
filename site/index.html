@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Markdownify MCP — Files, Web &amp; Repos to Markdown</title>
+		<meta
+			name="description"
+			content="MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts, audio, and Git repositories into Markdown."
+		/>
+		<link rel="canonical" href="https://markdownify.zach.dev/" />
+		<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+		<link rel="alternate" type="text/plain" href="./llms.txt" title="LLM-friendly documentation" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="Markdownify MCP — Files, Web &amp; Repos to Markdown" />
+		<meta
+			property="og:description"
+			content="MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts, audio, and Git repositories into Markdown."
+		/>
+		<meta property="og:url" content="https://markdownify.zach.dev/" />
+		<meta property="og:image" content="https://markdownify.zach.dev/logo.jpg" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content="Markdownify MCP" />
+		<meta
+			name="twitter:description"
+			content="Files, web &amp; repos to clean Markdown over stdio, Streamable HTTP, and Docker."
+		/>
+		<meta name="twitter:image" content="https://markdownify.zach.dev/logo.jpg" />
+
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Pixelify+Sans:wght@700&family=Space+Grotesk:wght@700&display=swap"
+			rel="stylesheet"
+		/>
+		<link rel="stylesheet" href="./styles.css" />
+	</head>
+	<body>
+		<a class="skip-link" href="#main-content">Skip to content</a>
+
+		<header class="topbar">
+			<div class="topbar-inner">
+				<div class="brand-group">
+					<button
+						id="menu-toggle"
+						class="menu-toggle"
+						type="button"
+						aria-label="Toggle navigation menu"
+						aria-expanded="false"
+						aria-controls="sidebar"
+					>
+						<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+							<rect x="2" y="3" width="14" height="2" fill="currentColor" />
+							<rect x="2" y="8" width="14" height="2" fill="currentColor" />
+							<rect x="2" y="13" width="14" height="2" fill="currentColor" />
+						</svg>
+					</button>
+					<a class="brand-link" href="#overview">
+						<svg
+							class="brand-mark"
+							width="24"
+							height="24"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+						>
+							<rect
+								x="1"
+								y="1"
+								width="22"
+								height="22"
+								fill="#007A7A"
+								stroke="#111616"
+								stroke-width="2"
+							/>
+							<rect x="7" y="5" width="2" height="14" fill="#FFFFFF" />
+							<rect x="13" y="5" width="2" height="14" fill="#FFFFFF" />
+							<rect x="4" y="8" width="14" height="2" fill="#FFFFFF" />
+							<rect x="4" y="14" width="14" height="2" fill="#FFFFFF" />
+							<rect x="17" y="15" width="3" height="4" fill="#F5E960" />
+						</svg>
+						<span class="brand-title">Markdownify MCP</span>
+					</a>
+					<span class="version-badge">v2.0</span>
+				</div>
+
+				<nav class="topbar-nav" aria-label="Primary">
+					<a class="topbar-link is-active" href="#overview">Overview</a>
+					<a class="topbar-link" href="#tools">MCP Tools</a>
+					<a class="topbar-link" href="#http">Transports</a>
+					<a class="topbar-link" href="#security">Security</a>
+					<a
+						class="github-pill"
+						href="https://github.com/zcaceres/markdownify-mcp"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+							<path
+								d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+								fill="currentColor"
+							/>
+						</svg>
+						<span class="github-pill-label">zcaceres/markdownify-mcp ↗</span>
+					</a>
+				</nav>
+			</div>
+		</header>
+
+		<div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+		<div class="docset-shell">
+			<aside id="sidebar" class="sidebar" aria-label="Documentation">
+				<div class="sidebar-groups">
+					<div class="sidebar-group">
+						<p class="sidebar-group-label">Getting Started</p>
+						<a class="sidebar-link is-active" href="#overview" aria-current="true">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Overview</span>
+						</a>
+						<a class="sidebar-link" href="#quickstart">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Quickstart</span>
+						</a>
+						<a class="sidebar-link" href="#clients">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>MCP Clients</span>
+						</a>
+					</div>
+
+					<div class="sidebar-group">
+						<p class="sidebar-group-label">Reference</p>
+						<a class="sidebar-link" href="#tools">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>MCP Tools</span>
+						</a>
+						<a class="sidebar-link" href="#cli">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Standalone CLI</span>
+						</a>
+						<a class="sidebar-link" href="#http">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Streamable HTTP</span>
+						</a>
+						<a class="sidebar-link" href="#docker">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Docker</span>
+						</a>
+						<a class="sidebar-link" href="#env">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Env Vars &amp; Limits</span>
+						</a>
+					</div>
+
+					<div class="sidebar-group">
+						<p class="sidebar-group-label">Security</p>
+						<a class="sidebar-link" href="#security">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>Security</span>
+						</a>
+						<a class="sidebar-link" href="#migration">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>v2.0 Migration</span>
+						</a>
+						<a class="sidebar-link" href="#more-projects">
+							<span class="sidebar-chevron" aria-hidden="true">›</span>
+							<span>More Projects</span>
+						</a>
+					</div>
+				</div>
+
+				<div class="sidebar-footer">
+					<a
+						class="sidebar-ext-link is-primary"
+						href="https://github.com/zcaceres/markdownify-mcp"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						GitHub Repository ↗
+					</a>
+					<a
+						class="sidebar-ext-link"
+						href="https://www.npmjs.com/package/mcp-markdownify-server"
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						npm: mcp-markdownify-server ↗
+					</a>
+					<a class="sidebar-ext-link" href="./llms.txt">llms.txt ↗</a>
+				</div>
+			</aside>
+
+			<main id="main-content" class="main-column">
+				<!-- Hero -->
+				<section id="overview" class="hero-section">
+					<div class="hero-copy">
+						<h1 class="hero-title">Convert files, web &amp; repos into Markdown.</h1>
+						<p class="hero-lead">
+							MCP server and CLI for converting PDFs, Office docs, webpages, YouTube transcripts,
+							audio, and Git repositories into Markdown.
+						</p>
+						<div class="hero-actions">
+							<a class="btn btn-primary" href="#quickstart">Quickstart</a>
+							<a
+								class="btn btn-secondary"
+								href="https://github.com/zcaceres/markdownify-mcp"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								View on GitHub ↗
+							</a>
+						</div>
+					</div>
+					<div class="hero-banner-frame">
+						<img
+							class="hero-banner-img"
+							src="./logo.jpg"
+							alt="Markdownify MCP — Files, Web &amp; Repos to Markdown"
+							width="1376"
+							height="768"
+						/>
+					</div>
+				</section>
+
+				<!-- 01 Quickstart -->
+				<section id="quickstart" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">01</span>
+							<h2 class="section-title">Quickstart</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">Requires Node.js 22+ and <code>uv</code> (Python 3.11–3.14).</p>
+
+					<div class="terminal-card" data-tabs>
+						<div class="terminal-bar">
+							<div class="tab-group" role="tablist" aria-label="Quickstart transport">
+								<button
+									class="tab-btn is-active"
+									type="button"
+									role="tab"
+									aria-selected="true"
+									aria-controls="qs-stdio"
+									data-filename="mcp.json"
+								>
+									MCP stdio
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
+									aria-controls="qs-cli"
+									data-filename="terminal"
+								>
+									CLI
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
+									aria-controls="qs-http"
+									data-filename="terminal"
+								>
+									HTTP
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
+									aria-controls="qs-docker"
+									data-filename="docker"
+								>
+									Docker
+								</button>
+							</div>
+							<div class="terminal-bar-right">
+								<span class="terminal-filename" data-tab-filename>mcp.json</span>
+								<button class="copy-btn" type="button" data-copy-btn data-copy-active>Copy</button>
+							</div>
+						</div>
+
+						<div class="terminal-body">
+							<div id="qs-stdio" class="tab-panel" role="tabpanel">
+								<pre class="terminal-pre"><code>{
+  "mcpServers": {
+    "markdownify": {
+      "command": "npx",
+      "args": ["-y", "mcp-markdownify-server"],
+      "env": {
+        "MD_ALLOWED_PATHS": "/path/to/docs"
+      }
+    }
+  }
+}</code></pre>
+							</div>
+
+							<div id="qs-cli" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>npm install -g mcp-markdownify-server
+mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf</code></pre>
+							</div>
+
+							<div id="qs-http" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>MD_ALLOWED_PATHS=/path/to/docs \
+  npx -y mcp-markdownify-server --http --port 3000</code></pre>
+							</div>
+
+							<div id="qs-docker" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>docker build -t markdownify-mcp .
+docker run --rm -i \
+  -v "$HOME/Documents:/data:ro" \
+  -e MD_ALLOWED_PATHS=/data \
+  markdownify-mcp</code></pre>
+							</div>
+						</div>
+					</div>
+
+					<p class="section-prose">Or clone and build from source with Bun:</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">clone &amp; build</span>
+							<button class="copy-btn" type="button" data-copy-btn data-copy-target="build-cmd">
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="build-cmd" class="terminal-pre"><code>git clone https://github.com/zcaceres/markdownify-mcp.git
+cd markdownify-mcp
+bun install --frozen-lockfile
+bun run build</code></pre>
+						</div>
+					</div>
+				</section>
+
+				<!-- 02 MCP Clients -->
+				<section id="clients" class="doc-section" data-tabs>
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">02</span>
+							<h2 class="section-title">MCP Clients</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						Compatible with Claude Desktop, Claude Code, Gemini CLI, Codex CLI, Cursor, and MCP
+						Inspector.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<div class="tab-group" role="tablist" aria-label="MCP client setup">
+								<button
+									class="tab-btn is-active"
+									type="button"
+									role="tab"
+									aria-selected="true"
+									aria-controls="client-claude-code"
+									data-filename="terminal"
+								>
+									Claude Code
+								</button>
+								<button
+									class="tab-btn"
+									type="button"
+									role="tab"
+									aria-selected="false"
+									aria-controls="client-inspector"
+									data-filename="terminal"
+								>
+									MCP Inspector
+								</button>
+							</div>
+							<div class="terminal-bar-right">
+								<span class="terminal-filename" data-tab-filename>terminal</span>
+								<button class="copy-btn" type="button" data-copy-btn data-copy-active>Copy</button>
+							</div>
+						</div>
+
+						<div class="terminal-body">
+							<div id="client-claude-code" class="tab-panel" role="tabpanel">
+								<pre class="terminal-pre"><code>claude mcp add markdownify \
+  -e MD_ALLOWED_PATHS="$HOME/Documents" \
+  -- npx -y mcp-markdownify-server</code></pre>
+							</div>
+
+							<div id="client-inspector" class="tab-panel" role="tabpanel" hidden>
+								<pre class="terminal-pre"><code>npx @modelcontextprotocol/inspector \
+  npx -y mcp-markdownify-server</code></pre>
+							</div>
+						</div>
+					</div>
+
+					<p class="mono-footnote">
+						For Claude Desktop, Cursor, or Gemini CLI, paste the mcp.json snippet from Quickstart.
+						Set MD_ALLOWED_PATHS to restrict local file reads, or pass --toolset=classic for the
+						11 v1 tool names.
+					</p>
+				</section>
+
+				<!-- 03 MCP Tools -->
+				<section id="tools" class="doc-section" data-tabs>
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">03</span>
+							<h2 class="section-title">MCP Tools</h2>
+						</div>
+					</div>
+
+					<div class="toolset-bar">
+						<div class="tab-group" role="tablist" aria-label="Toolset mode">
+							<button
+								class="tab-btn is-active"
+								type="button"
+								role="tab"
+								aria-selected="true"
+								aria-controls="tools-compact"
+							>
+								Compact (default)
+							</button>
+							<button
+								class="tab-btn"
+								type="button"
+								role="tab"
+								aria-selected="false"
+								aria-controls="tools-classic"
+							>
+								Classic (--toolset=classic)
+							</button>
+						</div>
+					</div>
+
+					<div id="tools-compact" class="tab-panel" role="tabpanel">
+						<div class="spec-table">
+							<div class="spec-row">
+								<span class="spec-key">convert-web-url</span>
+								<span class="spec-desc">
+									Convert web pages, YouTube transcripts, Bing searches, or hosted documents to
+									Markdown.
+								</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">convert-local-file</span>
+								<span class="spec-desc">
+									Convert local PDF, DOCX, PPTX, XLSX, image, or audio files to Markdown.
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">convert-git-repo</span>
+								<span class="spec-desc">
+									Pack a public Git repository (<code>http(s)</code> URL or
+									<code>owner/repo</code>) into Markdown via Repomix, with optional
+									<code>branch</code> and <code>compress</code>.
+								</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">get-markdown-file</span>
+								<span class="spec-desc">
+									Read an existing local <code>.md</code> or <code>.markdown</code> file verbatim
+									with its resolved <code>realpath</code>.
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+						</div>
+					</div>
+
+					<div id="tools-classic" class="tab-panel" role="tabpanel" hidden>
+						<div class="spec-table">
+							<div class="spec-row">
+								<span class="spec-key">webpage-to-markdown</span>
+								<span class="spec-desc">
+									Convert public <code>http(s)</code> webpages and hosted documents to Markdown.
+								</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">youtube-to-markdown</span>
+								<span class="spec-desc">Convert YouTube video transcripts to Markdown.</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">bing-search-to-markdown</span>
+								<span class="spec-desc">Convert Bing search result pages to Markdown.</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">pdf-to-markdown</span>
+								<span class="spec-desc">Convert local PDF files to Markdown.</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">docx-to-markdown</span>
+								<span class="spec-desc">
+									Convert local DOCX files to Markdown (requires <code>markitdown[all]</code>).
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">xlsx-to-markdown</span>
+								<span class="spec-desc">
+									Convert local XLSX spreadsheets to Markdown (requires
+									<code>markitdown[all]</code>).
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">pptx-to-markdown</span>
+								<span class="spec-desc">
+									Convert local PPTX decks to Markdown (requires <code>markitdown[all]</code>).
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">image-to-markdown</span>
+								<span class="spec-desc">
+									Extract EXIF and image metadata to Markdown without external vision LLMs.
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">audio-to-markdown</span>
+								<span class="spec-desc">
+									Transcribe local audio files to Markdown (requires <code>markitdown[all]</code>
+									and network speech recognition).
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">git-repo-to-markdown</span>
+								<span class="spec-desc">
+									Pack a public Git repository into Markdown via Repomix.
+								</span>
+								<span class="spec-tag">open-world</span>
+							</div>
+							<div class="spec-row">
+								<span class="spec-key">get-markdown-file</span>
+								<span class="spec-desc">
+									Read an existing local Markdown file verbatim with its resolved
+									<code>realpath</code>.
+								</span>
+								<span class="spec-tag">local-fs</span>
+							</div>
+						</div>
+					</div>
+
+					<p class="mono-footnote">
+						Tools return untruncated Markdown in both <code>content</code> and
+						<code>structuredContent</code> (omitted when <code>isError: true</code>).
+					</p>
+				</section>
+
+				<!-- 04 Standalone CLI -->
+				<section id="cli" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">04</span>
+							<h2 class="section-title">Standalone CLI</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						<code>mcp-markdownify</code> writes verbatim Markdown to <code>stdout</code> (exit
+						<code>0</code>) and errors to <code>stderr</code> (exit <code>1</code>). Relative paths
+						resolve against your current directory, and <code>--json</code> outputs
+						<code>{"markdown"}</code> or <code>{"path", "markdown"}</code>.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">mcp-markdownify</span>
+							<button class="copy-btn" type="button" data-copy-btn data-copy-target="cli-cmd">
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="cli-cmd" class="terminal-pre"><code>mcp-markdownify web https://example.com
+mcp-markdownify file ./report.pdf
+mcp-markdownify repo octocat/Hello-World --branch main --compress
+mcp-markdownify read ./README.md --json
+mcp-markdownify file -- -leading-dash.pdf</code></pre>
+						</div>
+					</div>
+				</section>
+
+				<!-- 05 Streamable HTTP -->
+				<section id="http" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">05</span>
+							<h2 class="section-title">Streamable HTTP</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						Serves stateless MCP over <code>POST /mcp</code> and <code>POST /</code> on
+						<code>127.0.0.1:3000</code> by default. There is no built-in auth — keep it on loopback,
+						or run it behind an authenticating reverse proxy with <code>MCP_ALLOWED_HOSTS</code> and
+						<code>MCP_ALLOWED_ORIGINS</code>.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">http transport</span>
+							<button class="copy-btn" type="button" data-copy-btn data-copy-target="http-cmd">
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="http-cmd" class="terminal-pre"><code>MD_ALLOWED_PATHS=/path/to/docs \
+  npx -y mcp-markdownify-server --http --host 127.0.0.1 --port 3000</code></pre>
+						</div>
+					</div>
+				</section>
+
+				<!-- 06 Docker -->
+				<section id="docker" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">06</span>
+							<h2 class="section-title">Docker</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						The container image uses the slim <code>markitdown[pdf]</code> profile. PDFs, webpages,
+						Git repos, Markdown files, and image metadata work in Docker; DOCX, XLSX, PPTX, and
+						audio transcription require a local <code>markitdown[all]</code> install.
+					</p>
+
+					<div class="terminal-card">
+						<div class="terminal-bar">
+							<span class="terminal-filename">docker http</span>
+							<button
+								class="copy-btn"
+								type="button"
+								data-copy-btn
+								data-copy-target="docker-http-cmd"
+							>
+								Copy
+							</button>
+						</div>
+						<div class="terminal-body">
+							<pre id="docker-http-cmd" class="terminal-pre"><code>docker run --rm \
+  -p 127.0.0.1:3000:3000 \
+  -v "$HOME/Documents:/data:ro" \
+  -e MD_ALLOWED_PATHS=/data \
+  -e MCP_ALLOWED_HOSTS=127.0.0.1:3000,localhost:3000 \
+  markdownify-mcp --http --host 0.0.0.0 --port 3000</code></pre>
+						</div>
+					</div>
+
+					<p class="mono-footnote">
+						Mount host directories into the container and pass container paths (e.g. /data/report.pdf)
+						with MD_ALLOWED_PATHS matching the mount.
+					</p>
+				</section>
+
+				<!-- 07 Env Vars & Limits -->
+				<section id="env" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">07</span>
+							<h2 class="section-title">Env Vars &amp; Limits</h2>
+						</div>
+					</div>
+
+					<p class="section-prose">
+						CLI flags take precedence over env vars (both <code>--flag=value</code> and
+						<code>--flag value</code> work). Unknown flags and invalid <code>MD_*</code> limits fail
+						fast at startup.
+					</p>
+
+					<div class="spec-table">
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">--transport / --http / MCP_TRANSPORT</span>
+							<span class="spec-desc">Transport mode: <code>stdio</code> or <code>http</code>.</span>
+							<span class="spec-default">stdio</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">--toolset / MCP_TOOLSET</span>
+							<span class="spec-desc">
+								Active toolset: <code>compact</code> (4 tools) or <code>classic</code> (11 tools).
+							</span>
+							<span class="spec-default">compact</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">--host / MCP_HOST</span>
+							<span class="spec-desc">Bind address for HTTP mode.</span>
+							<span class="spec-default">127.0.0.1</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">--port / MCP_PORT</span>
+							<span class="spec-desc">HTTP port (<code>1</code>–<code>65535</code>; ignored in stdio).</span>
+							<span class="spec-default">3000</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MCP_ALLOWED_HOSTS</span>
+							<span class="spec-desc">
+								Comma-separated allowed <code>Host</code> headers (HTTP 403 on mismatch).
+							</span>
+							<span class="spec-default">loopback hosts</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MCP_ALLOWED_ORIGINS</span>
+							<span class="spec-desc">
+								Comma-separated allowed browser <code>Origin</code> headers (HTTP 403 on mismatch).
+							</span>
+							<span class="spec-default">loopback origins</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_ALLOWED_PATHS</span>
+							<span class="spec-desc">
+								Path-delimiter-separated directories allowed for local reads after
+								<code>~</code> expansion and <code>realpath</code>.
+							</span>
+							<span class="spec-default">unset (fail-closed in http)</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MCP_ALLOW_UNRESTRICTED_PATHS</span>
+							<span class="spec-desc">
+								Or <code>--allow-unrestricted-paths</code>: allow local file tools in HTTP mode
+								without <code>MD_ALLOWED_PATHS</code>.
+							</span>
+							<span class="spec-default">false</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MARKITDOWN_PATH / REPOMIX_PATH</span>
+							<span class="spec-desc">
+								Explicit executable overrides for MarkItDown and Repomix.
+							</span>
+							<span class="spec-default">.venv / node_modules</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_FETCH_TIMEOUT_MS</span>
+							<span class="spec-desc">Web URL HTTP fetch timeout in milliseconds.</span>
+							<span class="spec-default">30000</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_MAX_DOWNLOAD_BYTES</span>
+							<span class="spec-desc">Max downloaded response size in bytes for Web URLs.</span>
+							<span class="spec-default">26214400 (25 MB)</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_MAX_REDIRECTS</span>
+							<span class="spec-desc">Max HTTP redirect hops followed per Web URL.</span>
+							<span class="spec-default">10</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_MARKITDOWN_TIMEOUT_MS</span>
+							<span class="spec-desc">Subprocess timeout for MarkItDown conversions.</span>
+							<span class="spec-default">60000</span>
+						</div>
+						<div class="spec-row">
+							<span class="spec-key spec-key-wide">MD_REPOMIX_TIMEOUT_MS</span>
+							<span class="spec-desc">Subprocess timeout for Repomix Git repo packing.</span>
+							<span class="spec-default">120000</span>
+						</div>
+					</div>
+				</section>
+
+				<!-- 08 Security -->
+				<section id="security" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">08</span>
+							<h2 class="section-title">Security</h2>
+						</div>
+					</div>
+
+					<ul class="rule-list">
+						<li>
+							<span class="rule-marker">SSRF</span>
+							<span>
+								Non-<code>http(s)</code> schemes and loopback, link-local, RFC1918, and reserved
+								IPv4/IPv6 ranges are blocked on the initial URL and every redirect hop, with
+								connect-time IP pinning on Web URLs and proxy-pinned TCP connections for Git repos
+								to prevent DNS rebinding. Non-2xx responses and unconverted raw HTML return errors.
+							</span>
+						</li>
+						<li>
+							<span class="rule-marker">PATH</span>
+							<span>
+								MCP local file tools require absolute or <code>~/</code> paths, resolve symlinks
+								via <code>realpath</code> before checking existence, verify a readable regular file,
+								and fail closed if <code>MD_ALLOWED_PATHS</code> is set empty or delimiter-only.
+							</span>
+						</li>
+						<li>
+							<span class="rule-marker">HTTP</span>
+							<span>
+								In HTTP mode with <code>MD_ALLOWED_PATHS</code> unset, local file tools return
+								<code>isError: true</code> unless <code>--allow-unrestricted-paths</code> is set,
+								while Web URL and Git repo tools stay enabled. Invalid <code>Host</code> and
+								<code>Origin</code> headers return HTTP 403.
+							</span>
+						</li>
+					</ul>
+				</section>
+
+				<!-- 09 v2.0 Migration -->
+				<section id="migration" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">09</span>
+							<h2 class="section-title">v2.0 Migration</h2>
+						</div>
+					</div>
+
+					<ul class="rule-list">
+						<li>
+							<span class="rule-marker">01</span>
+							<span>
+								<strong>Compact toolset by default:</strong> Use <code>convert-web-url</code>,
+								<code>convert-local-file</code>, <code>convert-git-repo</code>, and
+								<code>get-markdown-file</code>, or pass <code>--toolset=classic</code> /
+								<code>MCP_TOOLSET=classic</code> for the v1 tool names.
+							</span>
+						</li>
+						<li>
+							<span class="rule-marker">02</span>
+							<span>
+								<strong>HTTP local files fail closed:</strong> Set <code>MD_ALLOWED_PATHS</code>
+								(or <code>--allow-unrestricted-paths</code>) when serving local files over HTTP.
+							</span>
+						</li>
+						<li>
+							<span class="rule-marker">03</span>
+							<span>
+								<strong>No bare relative MCP paths:</strong> Pass absolute or <code>~/</code>
+								paths to MCP file tools (relative paths still work in the <code>mcp-markdownify</code>
+								CLI).
+							</span>
+						</li>
+						<li>
+							<span class="rule-marker">04</span>
+							<span>
+								<strong>Strict arguments &amp; startup limits:</strong> Unknown tool argument keys
+								return <code>isError: true</code>, and invalid <code>MD_*</code> limit env vars
+								exit <code>1</code> at startup.
+							</span>
+						</li>
+					</ul>
+				</section>
+
+				<!-- 10 More Projects -->
+				<section id="more-projects" class="doc-section">
+					<div class="section-header">
+						<div class="section-heading-group">
+							<span class="section-num">10</span>
+							<h2 class="section-title">More Projects</h2>
+						</div>
+					</div>
+
+					<div class="spec-table">
+						<a
+							class="spec-row spec-row-link"
+							href="https://fetch.zach.dev"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="spec-key">fetch-mcp ↗</span>
+							<span class="spec-desc">
+								Lightweight, SSRF-hardened MCP server and CLI for fetching public web pages as HTML,
+								Markdown, Readability articles, text, JSON, or YouTube transcripts.
+							</span>
+							<span class="spec-tag">MCP · CLI</span>
+						</a>
+						<a
+							class="spec-row spec-row-link"
+							href="https://github.com/zcaceres/gtasks-mcp"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="spec-key">gtasks-mcp ↗</span>
+							<span class="spec-desc">
+								Google Tasks MCP server for listing, creating, updating, and organizing tasks from AI
+								agents.
+							</span>
+							<span class="spec-tag">MCP server</span>
+						</a>
+						<a
+							class="spec-row spec-row-link"
+							href="https://spotify-cli.zach.dev"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="spec-key">spotify-cli ↗</span>
+							<span class="spec-desc">
+								Control Spotify playback, search tracks, and manage playlists from your AI agent or
+								terminal.
+							</span>
+							<span class="spec-tag">CLI</span>
+						</a>
+						<a
+							class="spec-row spec-row-link"
+							href="https://builtwith.zach.dev"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<span class="spec-key">builtwith-mcp ↗</span>
+							<span class="spec-desc">
+								Query website technology stacks via BuiltWith over MCP or the CLI.
+							</span>
+							<span class="spec-tag">MCP · CLI</span>
+						</a>
+					</div>
+				</section>
+
+				<footer class="site-footer">
+					<span>
+						markdownify.zach.dev · MIT License · Built by
+						<a
+							class="site-footer-link"
+							href="https://zach.dev"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							zach.dev
+						</a>
+					</span>
+					<div class="site-footer-links">
+						<a
+							class="site-footer-link"
+							href="https://x.com/zachcaceres"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							X (@zachcaceres) ↗
+						</a>
+						<a
+							class="site-footer-link"
+							href="https://github.com/zcaceres"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							GitHub (@zcaceres) ↗
+						</a>
+						<a
+							class="site-footer-link"
+							href="https://github.com/zcaceres/markdownify-mcp"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							Repo ↗
+						</a>
+						<a
+							class="site-footer-link"
+							href="https://www.npmjs.com/package/mcp-markdownify-server"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							npm ↗
+						</a>
+						<a class="site-footer-link" href="./llms.txt">llms.txt</a>
+					</div>
+				</footer>
+			</main>
+		</div>
+
+		<div id="zach-footer-logo" class="zach-footer-logo">
+			<button
+				id="zach-footer-dismiss"
+				class="zach-footer-dismiss"
+				type="button"
+				aria-label="Dismiss"
+			>
+				×
+			</button>
+			<a href="https://zach.dev" target="_blank" rel="noopener noreferrer">
+				<img
+					src="https://zach.dev/images/statue.png"
+					alt="zach.dev"
+					class="zach-footer-statue"
+					width="64"
+					height="64"
+				/>
+				<span class="zach-footer-text">Built by zach.dev</span>
+			</a>
+		</div>
+
+		<script src="./app.js" defer></script>
+	</body>
+</html>

@@ -4,8 +4,13 @@ import { isIP } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { URL } from "node:url";
-import { isValidRemoteValue } from "repomix";
+import {
+	validateGitBranch,
+	validateRepoIdentifier,
+} from "./git-repo-conversion/verbs.js";
+import { isMarkdownExtension } from "./markdown-retrieval/verbs.js";
 import { isPrivateOrReservedIp, normalizeHostname } from "./shared/ip.js";
+import { EMPTY_ALLOWED_PATHS_MESSAGE } from "./shared/local-access.js";
 import {
 	checkConvertedOutput,
 	inferTempExtension,
@@ -38,8 +43,12 @@ async function defaultHostResolver(
 }
 
 export function expandHome(filepath: string): string {
-	if (filepath.startsWith("~/") || filepath === "~") {
-		return path.join(os.homedir(), filepath.slice(1));
+	if (
+		filepath === "~" ||
+		filepath.startsWith("~/") ||
+		filepath.startsWith("~\\")
+	) {
+		return path.join(os.homedir(), filepath.slice(2));
 	}
 	return filepath;
 }
@@ -65,17 +74,21 @@ export function resolveRepomixPath(projectRoot: string): string {
 }
 
 export function getAllowedPaths(): string[] | null {
-	const raw = process.env.MD_ALLOWED_PATHS ?? process.env.MD_SHARE_DIR;
-	if (!raw) return null;
+	const raw = process.env.MD_ALLOWED_PATHS;
+	if (raw === undefined) return null;
 	const dirs = raw
 		.split(path.delimiter)
 		.map((p) => p.trim())
 		.filter(Boolean)
 		.map((p) => path.normalize(path.resolve(expandHome(p))));
-	return dirs.length > 0 ? dirs : null;
+	if (dirs.length === 0) {
+		throw new Error(EMPTY_ALLOWED_PATHS_MESSAGE);
+	}
+	return dirs;
 }
 
-function realpathOrAncestor(p: string): string {
+export function realpathOrAncestor(p: string, depth = 0): string {
+	if (depth > 40) return path.resolve(p);
 	let current = path.resolve(p);
 	const suffix: string[] = [];
 	while (true) {
@@ -85,6 +98,21 @@ function realpathOrAncestor(p: string): string {
 				? realCurrent
 				: path.join(realCurrent, ...suffix.slice().reverse());
 		} catch {
+			try {
+				if (fs.lstatSync(current).isSymbolicLink()) {
+					const resolvedTarget = path.resolve(
+						path.dirname(current),
+						fs.readlinkSync(current),
+					);
+					const next =
+						suffix.length === 0
+							? resolvedTarget
+							: path.join(resolvedTarget, ...suffix.slice().reverse());
+					return realpathOrAncestor(next, depth + 1);
+				}
+			} catch {
+				// Not a symlink (missing or inaccessible); walk up to parent.
+			}
 			const parent = path.dirname(current);
 			if (parent === current) return path.resolve(p);
 			suffix.push(path.basename(current));
@@ -121,13 +149,14 @@ export function validateUrl(url: string): void {
 export async function validateUrlDestination(
 	url: string,
 	resolver: HostResolver = defaultHostResolver,
-): Promise<void> {
+): Promise<ResolvedAddress[]> {
 	validateUrl(url);
 
 	const parsed = new URL(url);
 	const hostname = normalizeHostname(parsed.hostname);
-	if (isIP(hostname) !== 0) {
-		return;
+	const ipFamily = isIP(hostname);
+	if (ipFamily !== 0) {
+		return [{ address: hostname, family: ipFamily }];
 	}
 
 	let addresses: ResolvedAddress[];
@@ -146,45 +175,21 @@ export async function validateUrlDestination(
 			throw new Error(`Fetching ${url} is potentially dangerous, aborting.`);
 		}
 	}
+
+	return addresses;
 }
 
 export function validateRepoUrl(repoUrl: string): void {
-	if (!repoUrl?.trim()) {
-		throw new Error("Repository URL is required");
-	}
-	// Block non-http(s) explicit URLs, scp-style SSH shorthand, and private/reserved targets
-	if (repoUrl.includes("://")) {
-		const parsed = new URL(repoUrl);
-		if (!["http:", "https:"].includes(parsed.protocol)) {
-			throw new Error("Only http: and https: repository URLs are allowed.");
-		}
-		validateUrl(repoUrl);
-	} else if (/^(?:[^/\s@]+@)?[^/\s@]+:/.test(repoUrl)) {
-		throw new Error(
-			`Repository shorthand "${repoUrl}" uses scp-style SSH syntax, which is not allowed. Use an http(s) URL (e.g. https://github.com/owner/repo).`,
-		);
-	}
-	if (!isValidRemoteValue(repoUrl)) {
-		throw new Error(
-			`Invalid repository URL or shorthand: ${repoUrl}. Use a GitHub URL (https://github.com/owner/repo) or shorthand (owner/repo).`,
-		);
+	const validated = validateRepoIdentifier(repoUrl);
+	if (!validated.ok) {
+		throw new Error(validated.error);
 	}
 }
 
 export function validateBranchName(branch: string): void {
-	if (!branch?.trim()) {
-		throw new Error("Invalid branch name: must not be empty.");
-	}
-	if (
-		branch.startsWith("-") ||
-		branch.includes("..") ||
-		branch.includes("@{") ||
-		branch.endsWith(".lock") ||
-		!/^[a-zA-Z0-9][a-zA-Z0-9._/@-]*$/.test(branch)
-	) {
-		throw new Error(
-			`Invalid branch name "${branch}". Branch names must not start with "-" or contain unsafe characters.`,
-		);
+	const validated = validateGitBranch(branch);
+	if (!validated.ok) {
+		throw new Error(validated.error);
 	}
 }
 
@@ -204,8 +209,7 @@ export function inferExtensionFromUrl(
 }
 
 export function isMarkdownFile(filePath: string): boolean {
-	const markdownExt = [".md", ".markdown"];
-	return markdownExt.includes(path.extname(filePath));
+	return isMarkdownExtension(filePath);
 }
 
 export function isWithinDirectory(

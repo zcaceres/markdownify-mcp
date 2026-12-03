@@ -26,6 +26,11 @@ describe("expandHome", () => {
 		expect(result).toBe(path.join(os.homedir(), "documents"));
 	});
 
+	test("expands ~\\path to home directory (D18, D25)", () => {
+		const result = expandHome("~\\documents");
+		expect(result).toBe(path.join(os.homedir(), "documents"));
+	});
+
 	test("expands lone ~ to home directory", () => {
 		const result = expandHome("~");
 		expect(result).toBe(os.homedir());
@@ -138,12 +143,16 @@ describe("isPrivateOrReservedIp", () => {
 });
 
 describe("validateUrlDestination", () => {
-	test("accepts hostnames resolving to public addresses", async () => {
+	test("returns validated public addresses for hostnames and IP literals (D14)", async () => {
 		await expect(
 			validateUrlDestination("https://public.example", async () => [
 				{ address: "93.184.216.34", family: 4 },
 			]),
-		).resolves.toBeUndefined();
+		).resolves.toEqual([{ address: "93.184.216.34", family: 4 }]);
+
+		await expect(
+			validateUrlDestination("https://93.184.216.34/doc"),
+		).resolves.toEqual([{ address: "93.184.216.34", family: 4 }]);
 	});
 
 	test("rejects hostnames resolving to private, loopback, or metadata IPs", async () => {
@@ -318,6 +327,12 @@ describe("isMarkdownFile", () => {
 		expect(isMarkdownFile("/path/to/file.markdown")).toBe(true);
 	});
 
+	test("accepts .md and .markdown case-insensitively (D8)", () => {
+		expect(isMarkdownFile("/path/to/README.MD")).toBe(true);
+		expect(isMarkdownFile("/path/to/Guide.Markdown")).toBe(true);
+		expect(isMarkdownFile("/path/to/NOTES.MARKDOWN")).toBe(true);
+	});
+
 	test("rejects .txt files", () => {
 		expect(isMarkdownFile("/path/to/file.txt")).toBe(false);
 	});
@@ -426,6 +441,15 @@ describe("validateRepoUrl", () => {
 		]) {
 			expect(() => validateRepoUrl(repo)).toThrow("scp-style SSH syntax");
 		}
+	});
+
+	test("rejects embedded credentials in repository URLs (D29)", () => {
+		expect(() =>
+			validateRepoUrl("https://token@github.com/owner/repo"),
+		).toThrow("embedded credentials are not allowed");
+		expect(() =>
+			validateRepoUrl("https://user:pass@github.com/owner/repo"),
+		).toThrow("embedded credentials are not allowed");
 	});
 
 	test("rejects private IP and localhost repository URLs", () => {
@@ -563,15 +587,20 @@ describe("getAllowedPaths / assertPathAllowed", () => {
 		expect(allowed).toEqual(["/tmp/a", "/tmp/b"].map((p) => path.resolve(p)));
 	});
 
-	test("falls back to MD_SHARE_DIR for backward compatibility", () => {
+	test("ignores removed MD_SHARE_DIR env var (D23)", () => {
 		process.env.MD_SHARE_DIR = "/tmp/legacy";
-		expect(getAllowedPaths()).toEqual([path.resolve("/tmp/legacy")]);
+		expect(getAllowedPaths()).toBeNull();
 	});
 
-	test("MD_ALLOWED_PATHS takes precedence over MD_SHARE_DIR", () => {
-		process.env.MD_ALLOWED_PATHS = "/tmp/new";
-		process.env.MD_SHARE_DIR = "/tmp/legacy";
-		expect(getAllowedPaths()).toEqual([path.resolve("/tmp/new")]);
+	test("throws when MD_ALLOWED_PATHS is explicitly set to empty or delimiter-only value (D24)", () => {
+		process.env.MD_ALLOWED_PATHS = "";
+		expect(() => getAllowedPaths()).toThrow(
+			"MD_ALLOWED_PATHS is set but contains no valid directories",
+		);
+		process.env.MD_ALLOWED_PATHS = `${path.delimiter}   ${path.delimiter}`;
+		expect(() => assertPathAllowed("/tmp/file.pdf")).toThrow(
+			"MD_ALLOWED_PATHS is set but contains no valid directories",
+		);
 	});
 
 	test("expands ~ in allowed paths", () => {
@@ -636,6 +665,24 @@ describe("getAllowedPaths / assertPathAllowed", () => {
 			fs.writeFileSync(secret, "top secret");
 			const link = path.join(allowed, "link.txt");
 			fs.symlinkSync(secret, link);
+			process.env.MD_ALLOWED_PATHS = allowed;
+			expect(() => assertPathAllowed(link)).toThrow(
+				"outside the allowed directories",
+			);
+		} finally {
+			fs.rmSync(tmp, { recursive: true, force: true });
+		}
+	});
+
+	test("assertPathAllowed rejects dangling symlink inside allowed dir pointing outside (D21, I2)", () => {
+		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdfy-dangling-"));
+		try {
+			const allowed = path.join(tmp, "allowed");
+			const outside = path.join(tmp, "outside");
+			fs.mkdirSync(allowed);
+			fs.mkdirSync(outside);
+			const link = path.join(allowed, "dangling.pdf");
+			fs.symlinkSync(path.join(outside, "missing.pdf"), link);
 			process.env.MD_ALLOWED_PATHS = allowed;
 			expect(() => assertPathAllowed(link)).toThrow(
 				"outside the allowed directories",

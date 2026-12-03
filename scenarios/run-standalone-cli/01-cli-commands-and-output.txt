@@ -1,0 +1,156 @@
+# Slice 01: Standalone CLI Commands and Output (CL-1..CL-7, D2, D56, D58, D60..D63)
+
+# CL-1 (D60, D63): no args, --help (standalone or with subcommand), and --version exit 0 cleanly
+> cli
+exit: 0
+stdout: mcp-markdownify v2.0.0 (help)
+
+> cli --help
+exit: 0
+stdout: mcp-markdownify v2.0.0 (help)
+
+> cli repo --help
+exit: 0
+stdout: mcp-markdownify v2.0.0 (help)
+
+> cli --version
+exit: 0
+stdout: 2.0.0
+
+# CL-2 (D56, D60, D63): unknown subcommand, unknown/misplaced flags, missing/extra args, and invalid MD_* limits fail fast
+> cli unknown https://example.com
+exit: 1
+stderr: Unknown command "unknown". Supported commands: web, file, repo, read
+
+> cli web
+exit: 1
+stderr: Missing required URL argument for "web"
+
+> cli web https://example.com --bogus
+exit: 1
+stderr: Unknown flag "--bogus"
+
+> cli web https://example.com --branch main
+exit: 1
+stderr: Flag "--branch" is only supported for the "repo" command
+
+> cli file ./report.pdf --compress
+exit: 1
+stderr: Flag "--compress" is only supported for the "repo" command
+
+> cli repo octocat/Hello-World --branch
+exit: 1
+stderr: Missing value for flag "--branch"
+
+> cli read notes.md extra.md
+exit: 1
+stderr: Unexpected extra argument "extra.md" for "read"
+
+> config set MD_FETCH_TIMEOUT_MS bad
+config MD_FETCH_TIMEOUT_MS = bad
+
+> cli file /work/report.pdf
+exit: 1
+stderr: Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer
+
+> config clear MD_FETCH_TIMEOUT_MS
+config cleared MD_FETCH_TIMEOUT_MS
+
+# CL-4, CL-7 (D14, D60, D62, I1, I4): web converts public URLs (raw and --json), cleans up temp files, and blocks SSRF
+> network dns example.com 93.184.216.34
+dns example.com -> 93.184.216.34
+
+> network stub https://example.com/article 200 <html><body><h1>Hello</h1></body></html>
+stubbed https://example.com/article -> 200
+
+> markitdown stub # Hello
+markitdown stubbed
+
+> cli web https://example.com/article
+exit: 0
+stdout:
+| # Hello
+
+> cli web https://example.com/article --json
+exit: 0
+stdout: {"markdown":"# Hello"}
+
+> filesystem temp-count
+active temp dirs: 0
+
+> cli web http://127.0.0.1/secret
+exit: 1
+stderr: Fetching http://127.0.0.1/secret is potentially dangerous, aborting.
+
+# CL-3, CL-5, CL-7 (D6, D21, D24, D26, D27, D61, D62, I2): relative paths resolve against /work and honor MD_ALLOWED_PATHS
+> filesystem put /work/report.pdf %PDF-1.7
+created file /work/report.pdf
+
+> filesystem put /work/-weird.pdf %PDF-1.7
+created file /work/-weird.pdf
+
+> filesystem put /work/notes.md # Notes\nLine 2
+created file /work/notes.md
+
+> filesystem put /etc/secret.md # Secret
+created file /etc/secret.md
+
+> markitdown stub # Converted Report
+markitdown stubbed
+
+> cli file ./report.pdf
+exit: 0
+stdout:
+| # Converted Report
+
+> cli file -- -weird.pdf
+exit: 0
+stdout:
+| # Converted Report
+
+> cli read ./notes.md
+exit: 0
+stdout:
+| # Notes
+| Line 2
+
+> cli read ./notes.md --json
+exit: 0
+stdout: {"path":"/work/notes.md","markdown":"# Notes\nLine 2"}
+
+> config set MD_ALLOWED_PATHS /work
+config MD_ALLOWED_PATHS = /work
+
+> cli read /etc/secret.md
+exit: 1
+stderr: Path "/etc/secret.md" is outside the allowed directories. Set MD_ALLOWED_PATHS to a :-separated list that includes a parent directory (currently allowed: /work).
+
+> config set MD_ALLOWED_PATHS :
+config MD_ALLOWED_PATHS = :
+
+> cli file ./report.pdf
+exit: 1
+stderr: MD_ALLOWED_PATHS is set but contains no valid directories. Specify at least one directory or unset MD_ALLOWED_PATHS.
+
+> config clear MD_ALLOWED_PATHS
+config cleared MD_ALLOWED_PATHS
+
+# CL-6, CL-7 (D14, D28..D31, D60, D62, D63, I1, I3): repo supports shorthand, --branch, --compress, --json, and rejects credentials
+> repomix stub # Repo Output
+repomix stubbed
+
+> cli repo octocat/Hello-World --branch main --compress
+exit: 0
+stdout:
+| # Repo Output
+
+> repomix last-args
+last args: --remote octocat/Hello-World --style markdown --stdout --quiet --remote-branch main --compress
+
+> cli repo octocat/Hello-World --json
+exit: 0
+stdout: {"markdown":"# Repo Output"}
+
+> cli repo https://token@github.com/octocat/Hello-World
+exit: 1
+stderr: Repository URLs with embedded credentials are not allowed.

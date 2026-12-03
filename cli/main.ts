@@ -1,11 +1,14 @@
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { runDockerHarness } from "./docker.ts";
+import { runE2eHarness } from "./e2e/runner.ts";
 import { parseLive, passedLive, reportLive, runLive } from "./live.ts";
 import { parse, passed, render, report, run } from "./scenario.ts";
 import { createSession } from "./session.ts";
 import { createLiveWorld, createWorld } from "./world.ts";
 
+const projectRoot = resolve(import.meta.dir, "..");
 const [mode, ...rest] = process.argv.slice(2);
 
 /** A file, or every matching file under a folder. */
@@ -66,7 +69,7 @@ if (mode === "run") {
 	const failed: string[] = [];
 	for (const file of files) {
 		const ran = await runLive(
-			parseLive(await readFile(file, "utf8")),
+			parseLive(await readFile(file, "utf8"), { REPO_ROOT: projectRoot }),
 			createSession({ connect: createLiveWorld }),
 		);
 		console.log(`── ${file} (live)`);
@@ -96,6 +99,22 @@ if (mode === "run") {
 	for (const out of output) console.log(out);
 	const hadError = (output[0] ?? "").startsWith("error: ");
 	process.exit(hadError ? 1 : 0);
+} else if (mode === "docker") {
+	try {
+		const ok = await runDockerHarness(projectRoot, rest);
+		process.exit(ok ? 0 : 1);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exit(1);
+	}
+} else if (mode === "e2e") {
+	try {
+		const code = await runE2eHarness(projectRoot, rest);
+		process.exit(code);
+	} catch (error) {
+		console.error(error instanceof Error ? error.message : String(error));
+		process.exit(1);
+	}
 } else {
 	const isLive = mode === "--live";
 	console.log(
@@ -111,11 +130,15 @@ if (mode === "run") {
 		output: process.stdout,
 		prompt: isLive ? "live> " : "> ",
 	});
+	let closed = false;
+	rl.on("close", () => {
+		closed = true;
+	});
 	rl.prompt();
 	for await (const line of rl) {
 		if (line.trim() === "exit") break;
 		for (const out of await session.exec(line)) console.log(out);
-		rl.prompt();
+		if (!closed) rl.prompt();
 	}
-	rl.close();
+	if (!closed) rl.close();
 }

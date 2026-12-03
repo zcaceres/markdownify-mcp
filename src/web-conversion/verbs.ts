@@ -8,6 +8,7 @@ import {
 	DEFAULT_MAX_REDIRECTS,
 	type FetchedResponse,
 	type MarkdownResult,
+	type ResolvedAddress,
 	WEB_URL_TOOLS,
 	type WebConversionLimits,
 	type WebConversionOptions,
@@ -21,6 +22,9 @@ import { markdownResult } from "./queries.js";
 const UNCONVERTED_HTML_ERROR =
 	"Conversion failed: the page returned raw HTML that could not be converted to Markdown. " +
 	"This typically happens with JavaScript-rendered pages (SPAs) that require a browser to load content.";
+
+const SLIM_DOCKER_HINT =
+	"This format requires markitdown[all] (full local install) rather than the slim Docker pdf profile.";
 
 const CONTENT_TYPE_TO_EXTENSION: Readonly<Record<string, string>> = {
 	"text/html": "html",
@@ -176,10 +180,15 @@ export const validateWebRequest = (
 	return ok({ tool, url: WebUrl(trimmed) });
 };
 
-export const validateWebUrl = async (
+export type ValidatedWebDestination = {
+	readonly url: WebUrl;
+	readonly addresses: readonly ResolvedAddress[];
+};
+
+export const resolveWebUrlDestination = async (
 	url: string,
 	resolveHost: ResolveHost,
-): Promise<Result<WebUrl, string>> => {
+): Promise<Result<ValidatedWebDestination, string>> => {
 	let parsed: URL;
 	try {
 		parsed = new URL(url);
@@ -196,8 +205,12 @@ export const validateWebUrl = async (
 		return err(`Fetching ${url} is potentially dangerous, aborting.`);
 	}
 
-	if (isIP(hostname) !== 0) {
-		return ok(WebUrl(url));
+	const ipFamily = isIP(hostname);
+	if (ipFamily !== 0) {
+		return ok({
+			url: WebUrl(url),
+			addresses: [{ address: hostname, family: ipFamily }],
+		});
 	}
 
 	const resolved = await resolveHost(hostname);
@@ -211,7 +224,16 @@ export const validateWebUrl = async (
 		}
 	}
 
-	return ok(WebUrl(url));
+	return ok({ url: WebUrl(url), addresses: resolved.value });
+};
+
+export const validateWebUrl = async (
+	url: string,
+	resolveHost: ResolveHost,
+): Promise<Result<WebUrl, string>> => {
+	const validated = await resolveWebUrlDestination(url, resolveHost);
+	if (!validated.ok) return validated;
+	return ok(validated.value.url);
 };
 
 export const checkHttpStatus = (
@@ -305,15 +327,22 @@ export const convertWebUrl = async (
 	let finalResponse: FetchedResponse | undefined;
 
 	for (let hop = 0; hop <= maxRedirects; hop++) {
-		const validated = await validateWebUrl(currentUrl, ports.resolveHost);
+		const validated = await resolveWebUrlDestination(
+			currentUrl,
+			ports.resolveHost,
+		);
 		if (!validated.ok) {
 			return validated;
 		}
 
-		const fetched = await ports.fetchWebUrl(validated.value, {
-			timeoutMs: fetchTimeoutMs,
-			maxBytes: maxDownloadBytes,
-		});
+		const fetched = await ports.fetchWebUrl(
+			validated.value.url,
+			{
+				timeoutMs: fetchTimeoutMs,
+				maxBytes: maxDownloadBytes,
+			},
+			validated.value.addresses,
+		);
 		if (!fetched.ok) {
 			switch (fetched.error.kind) {
 				case "timeout":
@@ -377,6 +406,11 @@ export const convertWebUrl = async (
 						`Conversion timed out after ${converted.error.timeoutMs}ms`,
 					);
 				case "failed":
+					if (converted.error.reason.includes("MissingDependencyException")) {
+						return err(
+							`Conversion failed: ${converted.error.reason}. ${SLIM_DOCKER_HINT}`,
+						);
+					}
 					return err(`Conversion failed: ${converted.error.reason}`);
 				default: {
 					const exhaustive: never = converted.error;

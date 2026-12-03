@@ -29,7 +29,7 @@ alignment.
 **Out:**
 
 - Fetch timeout, `markitdown` timeout, 25 MB streaming download cap, and `MD_*` env var overrides — waits for Slice 04 (`04-timeouts-and-size-limits`, WU-6, WU-13).
-- Custom auth headers or cookies — deferred (U5).
+- Custom auth headers or cookies — out of scope (D59).
 
 ## Vocabulary
 

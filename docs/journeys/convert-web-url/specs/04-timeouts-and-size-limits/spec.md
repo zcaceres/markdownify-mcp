@@ -31,12 +31,12 @@ streaming download cap and `AbortSignal.timeout` / `execFile` timeout in `src/Ma
 
 **Out:**
 
-- `repomix` subprocess timeout — belongs to **Convert Git Repository** (`U2`).
-- Custom auth headers or cookies — deferred (`U5`).
+- `repomix` subprocess timeout — belongs to **Convert Git Repository** (`D28`).
+- Custom auth headers or cookies — out of scope (`D59`).
 
 ## Vocabulary
 
-- **MCP Client**, **Operator**, **Web URL**, **Server Configuration**, **Temporary File**, **Markdown Result** _(derived)_, **convert**, **validate**.
+- **MCP Client**, **Operator**, **Web URL**, **Temporary File**, **Markdown Result** _(derived)_, **convert**, **validate**.
 
 ## What it reads and writes
 

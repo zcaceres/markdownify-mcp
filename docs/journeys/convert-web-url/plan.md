@@ -7,16 +7,16 @@ decisions (D#) and questions (U#) are in [`REQUIREMENTS.md`](../../../REQUIREMEN
 
 The designs, flows, tickets and documents behind this journey, from its design session (2026-11-25).
 
-- [REQUIREMENTS.md](../../../REQUIREMENTS.md): system decisions D1–D16, invariants I1–I5, open question U5.
+- [REQUIREMENTS.md](../../../REQUIREMENTS.md): system decisions D1–D16, D59, invariants I1–I5.
 - [src/Markdownify.ts](../../../src/Markdownify.ts), [src/utils.ts](../../../src/utils.ts), [src/server.ts](../../../src/server.ts), [src/tools.ts](../../../src/tools.ts): existing web URL fetching, SSRF guards, routing, and `markitdown` invocation.
 - [src/Markdownify.test.ts](../../../src/Markdownify.test.ts), [src/utils.test.ts](../../../src/utils.test.ts): existing unit tests covering SSRF, temp cleanup, and YouTube/Bing routing.
 
 ## Shape
 
 An **MCP Client** calls `webpage-to-markdown`, `youtube-to-markdown`, or `bing-search-to-markdown` with a **Web URL**.
-The server validates the request and the URL (and every redirect hop) against SSRF rules via DNS lookup, fetches the
-remote resource with manual redirects while enforcing HTTP 2xx status, timeout, and download size bounds, then either
-passes canonical YouTube/Bing URLs straight to `markitdown` or infers a file extension and stages the downloaded bytes
+The server validates the request and the URL (and every redirect hop) against SSRF rules via DNS lookup, pins outbound
+HTTP(S) connections to the validated public IP(s) (`D14, I1`), fetches the remote resource with manual redirects while
+enforcing HTTP 2xx status, timeout, and download size bounds, then either passes canonical YouTube/Bing URLs straight to `markitdown` or infers a file extension and stages the downloaded bytes
 into a private **Temporary File**. `markitdown` converts the input via `execFile` within a timeout and buffer limit,
 the **Temporary File** is always cleaned up, unconverted raw HTML is rejected while empty exit-0 output is allowed, and
 the server returns a derived **Markdown Result** (`text` only) or a structured MCP tool error (`isError: true`).
@@ -40,7 +40,7 @@ Every system outside ours is mocked in `src/integrations/<system>/`; world comma
 | `network`    | DNS resolution and HTTP fetch responses (status, headers, redirects, body, delays, errors) | `network stub <url> <status> <body...>`, `network stub-size <url> <bytes>`, `network content-type <url> <mime...>`, `network redirect <from> <status> <to>`, `network dns <host> <ip...>`, `network dns-fail <host>`, `network fail <url> <reason>`, `network fetch-count`, `network slow <url> <duration>` |
 | `markitdown` | Convert a Temporary File or allowlisted URL to Markdown text (or fail / hang / be missing) | `markitdown stub <text...>`, `markitdown empty`, `markitdown fail <reason>`, `markitdown missing`, `markitdown last-input`, `markitdown slow <duration>`                                                                                                                                                    |
 | `filesystem` | Create private random Temporary Files and clean them up                                    | `filesystem temp-count`, `filesystem staged-count`                                                                                                                                                                                                                                                          |
-| `config`     | Server Configuration `MD_*` limit overrides                                                | `config set <VAR> <value>`, `config clear <VAR>`                                                                                                                                                                                                                                                            |
+| `config`     | Conversion limit override env vars (`MD_*`)                                                | `config set <VAR> <value>`, `config clear <VAR>`                                                                                                                                                                                                                                                            |
 
 ## Slices
 
@@ -72,4 +72,4 @@ _(None — all 14 acceptance criteria hold in both mock and live harness modes.)
 - Headless browser / JavaScript-rendered SPA execution (raw HTML pages continue to fail with a clear SPA error; D3, D8).
 - Streaming or chunked partial Markdown responses for large pages.
 - Custom `User-Agent` configuration per request.
-- Custom authentication headers or cookies for paywalled or logged-in Web URLs (U5).
+- Custom authentication headers or cookies for paywalled or logged-in Web URLs (out of scope per D59).

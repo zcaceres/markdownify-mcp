@@ -5,11 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
-  ci:
+  core:
+    name: Lint, Build, Tests & Local E2E
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,12 +34,172 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check Python lockfile
+        run: uv lock --check
 
-      - run: node preinstall.js
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
 
-      - run: bun run lint
+      - name: Provision locked Python venv
+        run: node preinstall.js
 
-      - run: bun run build
+      - name: Lint
+        run: bun run lint
 
-      - run: bun test --timeout 30000
+      - name: Build
+        run: bun run build
+
+      - name: Unit, server, HTTP & local-live tests
+        run: bun test --timeout 30000
+
+      - name: Replay deterministic mock scenarios
+        run: bun run harness run scenarios
+
+      - name: Local E2E (compact default toolset & standalone CLI, offline local-binary)
+        run: bun run harness e2e --form=node-stdio,bun-stdio,local-http,cli --category=local-binary
+
+      - name: Local E2E (classic opt-in toolset, offline local-binary)
+        run: bun run harness e2e --form=node-stdio,local-http --toolset=classic --category=local-binary
+
+  docker:
+    name: Docker Slim Image & Container E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build slim Docker image & run smoke harness
+        run: bun run harness docker
+
+      - name: Container E2E (compact default toolset, offline local-binary)
+        run: bun run harness e2e --form=docker-stdio,docker-http --no-build --category=local-binary
+
+      - name: Container E2E (classic opt-in toolset, offline local-binary)
+        run: bun run harness e2e --form=docker-stdio,docker-http --no-build --toolset=classic --category=local-binary
+
+  npm-package:
+    name: Packed npm Tarball E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Install JS dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Build
+        run: bun run build
+
+      - name: Pack, install into fresh temp dir & verify over stdio
+        run: bun run harness e2e --form=npm-package --category=local-binary
+
+  node-smoke:
+    name: Node.js ${{ matrix.node-version }} Built Server Smoke Check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ["22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install JS dependencies and build
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+
+      - name: Verify --version, --help, fail-fast MD_* limits, and MCP stdio contract on Node.js
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const assert = require("node:assert/strict");
+            const pkg = require("./package.json");
+
+            const ver = execFileSync(process.execPath, ["dist/index.js", "--version"], { encoding: "utf-8" }).trim();
+            assert.equal(ver, pkg.version);
+
+            const help = execFileSync(process.execPath, ["dist/index.js", "--help"], { encoding: "utf-8" });
+            assert.match(help, /--http/);
+
+            let failed = false;
+            try {
+              execFileSync(process.execPath, ["dist/index.js"], {
+                env: { ...process.env, MD_FETCH_TIMEOUT_MS: "bad" },
+                stdio: "pipe",
+              });
+            } catch (err) {
+              failed = true;
+              assert.equal(err.status, 1);
+              assert.match(String(err.stderr), /Invalid MD_FETCH_TIMEOUT_MS "bad"/);
+            }
+            assert.equal(failed, true);
+
+            const input = [
+              JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "ci-smoke", version: "1.0.0" } } }),
+              JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+              JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+              JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list", params: { cursor: "bad" } }),
+            ].join("\n") + "\n";
+
+            const out = execFileSync(process.execPath, ["dist/index.js"], { input, encoding: "utf-8" });
+            const responses = out.trim().split("\n").map((line) => JSON.parse(line));
+            const init = responses.find((r) => r.id === 1);
+            assert.equal(init.result.serverInfo.version, pkg.version);
+            assert.equal(init.result.serverInfo.websiteUrl, "https://markdownify.zach.dev");
+
+            const listed = responses.find((r) => r.id === 2);
+            assert.deepEqual(
+              listed.result.tools.map((t) => t.name).sort(),
+              ["convert-git-repo", "convert-local-file", "convert-web-url", "get-markdown-file"],
+            );
+
+            const badCursor = responses.find((r) => r.id === 3);
+            assert.equal(badCursor.error.code, -32602);
+
+            // Standalone CLI (mcp-markdownify / dist/cli.js) checks (CL-1..CL-8, D60..D64)
+            const cliVer = execFileSync(process.execPath, ["dist/cli.js", "--version"], { encoding: "utf-8" }).trim();
+            assert.equal(cliVer, pkg.version);
+            const cliHelp = execFileSync(process.execPath, ["dist/cli.js", "--help"], { encoding: "utf-8" });
+            assert.match(cliHelp, /mcp-markdownify/);
+            const cliRead = JSON.parse(
+              execFileSync(process.execPath, ["dist/cli.js", "read", "src/sample-data/test.md", "--json"], { encoding: "utf-8" }),
+            );
+            assert.match(cliRead.markdown, /# Test Markdown Sample/);
+            assert.ok(cliRead.path.endsWith("test.md"));
+
+            let cliFailed = false;
+            try {
+              execFileSync(process.execPath, ["dist/cli.js", "read", "src/sample-data/test.md"], {
+                env: { ...process.env, MD_FETCH_TIMEOUT_MS: "bad" },
+                stdio: "pipe",
+              });
+            } catch (err) {
+              cliFailed = true;
+              assert.equal(err.status, 1);
+              assert.match(String(err.stderr), /Invalid MD_FETCH_TIMEOUT_MS "bad"/);
+            }
+            assert.equal(cliFailed, true);
+
+            console.log("Node.js", process.version, "built server & CLI smoke checks passed");
+          '

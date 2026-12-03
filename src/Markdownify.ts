@@ -5,17 +5,41 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { markdownResult as gitRepoMarkdownResult } from "./git-repo-conversion/queries.js";
+import {
+	buildRepomixArgs,
+	checkRepomixOutput,
+	formatRepomixError,
+	parseGitRepoLimits,
+	validateGitRepoRequest,
+} from "./git-repo-conversion/verbs.js";
+import { statRealLocalFile } from "./integrations/filesystem/live.js";
+import {
+	formatMarkitdownError,
+	isAbsoluteOrHomePath,
+	parseLocalFileLimits,
+	validateReadableFile,
+} from "./local-file-conversion/verbs.js";
+import { markdownResult as retrievalMarkdownResult } from "./markdown-retrieval/queries.js";
+import {
+	isMarkdownExtension,
+	NOT_MARKDOWN_FILE_ERROR,
+	validateMarkdownRetrievalRequest,
+} from "./markdown-retrieval/verbs.js";
+import {
+	type PinnedHttpResponse,
+	pinnedHttpRequest,
+} from "./shared/pinned-http.js";
+import { withPinnedGitProxy } from "./shared/pinned-proxy.js";
 import {
 	assertPathAllowed,
 	expandHome,
 	inferExtensionFromUrl,
-	isMarkdownFile,
 	isUnconvertedHtml,
+	realpathOrAncestor,
 	resolveMarkitdownPath,
 	resolveRepomixPath,
 	shouldPassUrlToMarkitdown,
-	validateBranchName,
-	validateRepoUrl,
 	validateUrlDestination,
 } from "./utils.js";
 import { markdownResult } from "./web-conversion/queries.js";
@@ -38,11 +62,13 @@ type TemporaryFile = {
 
 export class Markdownify {
 	private static _validateUrlDestination = validateUrlDestination;
+	private static _pinnedFetch = pinnedHttpRequest;
 
 	private static async _markitdown(
 		filePath: string,
 		projectRoot: string,
 		timeoutMs?: number,
+		options: { checkUnconvertedHtml?: boolean } = {},
 	): Promise<string> {
 		const markitdownPath = resolveMarkitdownPath(projectRoot);
 
@@ -59,6 +85,7 @@ export class Markdownify {
 			const err = e as NodeJS.ErrnoException & {
 				killed?: boolean;
 				signal?: string | null;
+				stderr?: string;
 			};
 			if (err?.code === "ENOENT") {
 				throw new Error(
@@ -74,10 +101,17 @@ export class Markdownify {
 			) {
 				throw new Error(`Conversion timed out after ${timeoutMs}ms`);
 			}
+			const detail =
+				err?.stderr?.trim() || (e instanceof Error ? e.message : "");
+			if (detail.includes("MissingDependencyException")) {
+				throw new Error(
+					formatMarkitdownError({ kind: "failed", reason: detail }),
+				);
+			}
 			throw e;
 		}
 
-		if (isUnconvertedHtml(stdout)) {
+		if ((options.checkUnconvertedHtml ?? true) && isUnconvertedHtml(stdout)) {
 			throw new Error(
 				"Conversion failed: the page returned raw HTML that could not be converted to Markdown. " +
 					"This typically happens with JavaScript-rendered pages (SPAs) that require a browser to load content.",
@@ -111,89 +145,53 @@ export class Markdownify {
 		fs.rmSync(tempFile.cleanupDir, { recursive: true, force: true });
 	}
 
-	private static async readResponseBytesWithLimit(
-		response: Response,
-		maxBytes: number,
-		url: string,
-	): Promise<Buffer> {
-		const rawLength = response.headers?.get("content-length");
-		if (rawLength && /^\d+$/.test(rawLength.trim())) {
-			const declared = Number.parseInt(rawLength.trim(), 10);
-			if (declared > maxBytes) {
-				await response.body?.cancel().catch(() => {});
-				throw new Error(
-					`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-				);
-			}
-		}
-
-		if (response.body && typeof response.body.getReader === "function") {
-			const reader = response.body.getReader();
-			const chunks: Uint8Array[] = [];
-			let total = 0;
-			try {
-				while (true) {
-					const { done, value } = await reader.read();
-					if (done) break;
-					if (!value) continue;
-					total += value.byteLength;
-					if (total > maxBytes) {
-						await reader.cancel().catch(() => {});
-						throw new Error(
-							`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-						);
-					}
-					chunks.push(value);
-				}
-			} finally {
-				reader.releaseLock();
-			}
-			return Buffer.concat(chunks);
-		}
-
-		const arrayBuffer = await response.arrayBuffer();
-		if (arrayBuffer.byteLength > maxBytes) {
-			throw new Error(
-				`Download exceeded maximum size of ${maxBytes} bytes for ${url}`,
-			);
-		}
-		return Buffer.from(arrayBuffer);
-	}
-
-	// Walks the redirect chain, validating every hop against the SSRF rules, and returns
-	// the final response alongside the resolved URL. Short links (e.g. youtu.be) resolve
-	// to their canonical form before the markitdown URL-routing allowlist check runs.
+	// Walks the redirect chain, validating every hop against the SSRF rules and pinning
+	// outbound HTTP(S) connections to the validated IP address(es) (D14, I1). Short links
+	// (e.g. youtu.be) resolve to their canonical form before the markitdown URL-routing
+	// allowlist check runs.
 	private static async safeFetch(
 		url: string,
 		maxRedirects = 10,
 		fetchTimeoutMs = 30_000,
-	): Promise<{ response: Response; finalUrl: string }> {
+		maxDownloadBytes = 25 * 1024 * 1024,
+	): Promise<{ response: PinnedHttpResponse; finalUrl: string }> {
 		let currentUrl = url;
 		for (let i = 0; i <= maxRedirects; i++) {
-			await Markdownify._validateUrlDestination(currentUrl);
-			const signal = AbortSignal.timeout(fetchTimeoutMs);
-			let response: Response;
-			try {
-				response = await fetch(currentUrl, { redirect: "manual", signal });
-			} catch (e: unknown) {
-				if (
-					signal.aborted ||
-					(e instanceof Error &&
-						(e.name === "TimeoutError" || e.name === "AbortError"))
-				) {
-					throw new Error(
-						`Fetch timed out after ${fetchTimeoutMs}ms for ${currentUrl}`,
-					);
+			const pinnedAddresses =
+				await Markdownify._validateUrlDestination(currentUrl);
+			const fetched = await Markdownify._pinnedFetch(
+				currentUrl,
+				pinnedAddresses,
+				{
+					timeoutMs: fetchTimeoutMs,
+					maxBytes: maxDownloadBytes,
+					skipBody: shouldPassUrlToMarkitdown(currentUrl),
+				},
+			);
+			if (!fetched.ok) {
+				switch (fetched.error.kind) {
+					case "timeout":
+						throw new Error(
+							`Fetch timed out after ${fetched.error.timeoutMs}ms for ${currentUrl}`,
+						);
+					case "too-large":
+						throw new Error(
+							`Download exceeded maximum size of ${fetched.error.maxBytes} bytes for ${currentUrl}`,
+						);
+					case "network":
+						throw new Error(fetched.error.reason);
+					default: {
+						const exhaustive: never = fetched.error;
+						throw new Error(String(exhaustive));
+					}
 				}
-				throw e;
 			}
-			const location = response.headers?.get("location");
-			if (response.status >= 300 && response.status < 400 && location) {
-				await response.body?.cancel().catch(() => {});
+			const { status, location } = fetched.value;
+			if (status >= 300 && status < 400 && location) {
 				currentUrl = new URL(location, currentUrl).toString();
 				continue;
 			}
-			return { response, finalUrl: currentUrl };
+			return { response: fetched.value, finalUrl: currentUrl };
 		}
 		throw new Error("Too many redirects");
 	}
@@ -209,46 +207,67 @@ export class Markdownify {
 	}): Promise<MarkdownResult> {
 		let temporaryFile: TemporaryFile | null = null;
 		try {
-			const limitsResult = parseWebLimits(process.env);
-			if (!limitsResult.ok) {
-				throw new Error(limitsResult.error);
-			}
-			const limits = limitsResult.value;
 			let inputPath: string;
+			let markitdownTimeoutMs: number;
 
 			if (url) {
+				const limitsResult = parseWebLimits(process.env);
+				if (!limitsResult.ok) {
+					throw new Error(limitsResult.error);
+				}
+				const limits = limitsResult.value;
+				markitdownTimeoutMs = limits.markitdownTimeoutMs;
+
 				const { response, finalUrl } = await Markdownify.safeFetch(
 					url,
 					limits.maxRedirects,
 					limits.fetchTimeoutMs,
+					limits.maxDownloadBytes,
 				);
 				const statusCheck = checkHttpStatus(response.status, finalUrl);
 				if (!statusCheck.ok) {
-					await response.body?.cancel().catch(() => {});
 					throw new Error(statusCheck.error);
 				}
 
 				if (shouldPassUrlToMarkitdown(finalUrl)) {
-					await response.body?.cancel().catch(() => {});
 					inputPath = finalUrl;
 				} else {
 					const extension = inferExtensionFromUrl(
 						finalUrl,
-						response.headers?.get("content-type"),
+						response.contentType,
 					);
 
-					const content = await Markdownify.readResponseBytesWithLimit(
-						response,
-						limits.maxDownloadBytes,
-						finalUrl,
+					temporaryFile = await Markdownify.saveToTempFile(
+						Buffer.from(response.body),
+						extension,
 					);
-
-					temporaryFile = await Markdownify.saveToTempFile(content, extension);
 					inputPath = temporaryFile.path;
 				}
 			} else if (filePath) {
-				const expanded = path.resolve(expandHome(filePath));
+				const limitsResult = parseLocalFileLimits(process.env);
+				if (!limitsResult.ok) {
+					throw new Error(limitsResult.error);
+				}
+				markitdownTimeoutMs = limitsResult.value.markitdownTimeoutMs;
+
+				const trimmed = filePath.trim();
+				if (!trimmed) {
+					throw new Error("File path is required for this tool");
+				}
+				if (!isAbsoluteOrHomePath(trimmed)) {
+					throw new Error(
+						`File path "${trimmed}" must be an absolute path or start with ~/`,
+					);
+				}
+				const expanded = path.resolve(expandHome(trimmed));
 				assertPathAllowed(expanded);
+				const verified = validateReadableFile(
+					expanded,
+					statRealLocalFile(expanded),
+				);
+				if (!verified.ok) {
+					throw new Error(verified.error);
+				}
 				inputPath = expanded;
 			} else {
 				throw new Error("Either filePath or url must be provided");
@@ -257,7 +276,8 @@ export class Markdownify {
 			const text = await Markdownify._markitdown(
 				inputPath,
 				projectRoot,
-				limits.markitdownTimeoutMs,
+				markitdownTimeoutMs,
+				{ checkUnconvertedHtml: Boolean(url) },
 			);
 
 			return markdownResult(text);
@@ -283,56 +303,60 @@ export class Markdownify {
 		branch?: string;
 		compress?: boolean;
 	}): Promise<MarkdownResult> {
-		validateRepoUrl(repoUrl);
-		if (repoUrl.includes("://")) {
-			await validateUrlDestination(repoUrl);
+		const validated = validateGitRepoRequest(repoUrl, branch, compress);
+		if (!validated.ok) {
+			throw new Error(validated.error);
+		}
+		const limitsResult = parseGitRepoLimits(process.env);
+		if (!limitsResult.ok) {
+			throw new Error(limitsResult.error);
+		}
+		const { repomixTimeoutMs } = limitsResult.value;
+		if (validated.value.repoUrl.includes("://")) {
+			await validateUrlDestination(validated.value.repoUrl);
 		}
 
 		const projectRoot = path.resolve(__dirname, "..");
 		const repomixPath = resolveRepomixPath(projectRoot);
-
-		const args = [
-			"--remote",
-			repoUrl,
-			"--style",
-			"markdown",
-			"--stdout",
-			"--quiet",
-		];
-
-		if (branch !== undefined) {
-			validateBranchName(branch);
-			args.push("--remote-branch", branch);
-		}
-
-		if (compress) {
-			args.push("--compress");
-		}
+		const args = [...buildRepomixArgs(validated.value)];
 
 		let stdout: string;
 		let stderr: string;
 		try {
-			({ stdout, stderr } = await execFileAsync(repomixPath, args, {
-				maxBuffer: 100 * 1024 * 1024, // 100 MB
-			}));
+			({ stdout, stderr } = await withPinnedGitProxy((proxyEnv) =>
+				execFileAsync(repomixPath, args, {
+					maxBuffer: 100 * 1024 * 1024, // 100 MB
+					timeout: repomixTimeoutMs,
+					env: { ...process.env, ...proxyEnv },
+				}),
+			));
 		} catch (e: unknown) {
-			const err = e as NodeJS.ErrnoException;
+			const err = e as NodeJS.ErrnoException & {
+				killed?: boolean;
+				stderr?: string;
+			};
 			if (err?.code === "ENOENT") {
 				throw new Error(
 					`repomix executable not found (looked up "${repomixPath}"). ` +
 						`Set REPOMIX_PATH or install it on PATH (\`bun add -g repomix\`).`,
 				);
 			}
-			throw e;
+			if (err?.killed || err?.code === "ETIMEDOUT") {
+				throw new Error(
+					formatRepomixError({ kind: "timeout", timeoutMs: repomixTimeoutMs }),
+				);
+			}
+			const detail =
+				err?.stderr?.trim() || (e instanceof Error ? e.message : "unknown");
+			throw new Error(formatRepomixError({ kind: "failed", reason: detail }));
 		}
 
-		if (!stdout) {
-			throw new Error(
-				`repomix produced no output${stderr ? `: ${stderr}` : ""}`,
-			);
+		const checked = checkRepomixOutput(stdout, stderr);
+		if (!checked.ok) {
+			throw new Error(checked.error);
 		}
 
-		return { text: stdout };
+		return gitRepoMarkdownResult(checked.value);
 	}
 
 	static async get({
@@ -340,22 +364,28 @@ export class Markdownify {
 	}: {
 		filePath: string;
 	}): Promise<MarkdownResult> {
-		const resolvedPath = path.resolve(expandHome(filePath));
-		if (!isMarkdownFile(resolvedPath)) {
-			throw new Error("Required file is not a Markdown file.");
+		const validated = validateMarkdownRetrievalRequest(filePath);
+		if (!validated.ok) {
+			throw new Error(validated.error);
+		}
+		const expandedPath = path.resolve(expandHome(validated.value.filePath));
+		assertPathAllowed(expandedPath);
+
+		const realTarget = realpathOrAncestor(expandedPath);
+		if (!isMarkdownExtension(realTarget)) {
+			throw new Error(NOT_MARKDOWN_FILE_ERROR);
 		}
 
-		assertPathAllowed(resolvedPath);
-
-		if (!fs.existsSync(resolvedPath)) {
-			throw new Error("File does not exist");
+		const verified = validateReadableFile(
+			realTarget,
+			statRealLocalFile(realTarget),
+		);
+		if (!verified.ok) {
+			throw new Error(verified.error);
 		}
 
-		const text = await fs.promises.readFile(resolvedPath, "utf-8");
+		const text = await fs.promises.readFile(realTarget, "utf-8");
 
-		return {
-			path: resolvedPath,
-			text: text,
-		};
+		return retrievalMarkdownResult(realTarget, text);
 	}
 }

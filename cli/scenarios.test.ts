@@ -65,7 +65,19 @@ describe("a scenario", () => {
 			"convert webpage-to-markdown https://example.com extra-arg",
 		);
 		expect(out).toEqual([
-			"error: usage: convert <webpage-to-markdown|youtube-to-markdown|bing-search-to-markdown> [url]",
+			"error: usage: convert <tool> [url|filepath] [--branch=<ref>] [--compress]",
+		]);
+	});
+
+	test("convert command accepts compact tool names including convert-git-repo (D51)", async () => {
+		const session = createSession();
+		await session.exec("repomix stub # Compact Repo");
+		const out = await session.exec(
+			"convert convert-git-repo octocat/Hello-World --compress",
+		);
+		expect(out).toEqual([
+			"ok: convert-git-repo (path: none)",
+			"| # Compact Repo",
 		]);
 	});
 });
