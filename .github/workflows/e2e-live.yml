@@ -90,7 +90,7 @@ jobs:
 
       - name: Upload JSON Verification Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: e2e-live-report-${{ inputs.toolset || 'compact' }}
           path: e2e-live-report.json
