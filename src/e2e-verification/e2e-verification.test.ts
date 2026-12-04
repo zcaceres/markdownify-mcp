@@ -314,6 +314,14 @@ describe("parseVerificationCorpus & selectVerificationCases (VF-2, D3, D38, D44)
 				durationMs: 1200,
 			});
 			expect(outcome.status).toBe("BLOCKED");
+
+			const strippedTitleOutcome = classifyCaseOutcome("docker-stdio", ytCase, {
+				isError: false,
+				text: "# YouTube\n\n##  - YouTube\n\n### Video Metadata\n",
+				hasOutputPath: false,
+				durationMs: 900,
+			});
+			expect(strippedTitleOutcome.status).toBe("BLOCKED");
 		}
 	});
 });
