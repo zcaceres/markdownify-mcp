@@ -204,7 +204,8 @@
 				"RequestBlocked",
 				"IpBlocked",
 				"Could not retrieve a transcript",
-				"MissingDependencyException"
+				"MissingDependencyException",
+				"youtube.com/about/press/"
 			]
 		},
 		{
@@ -234,7 +235,8 @@
 				"RequestBlocked",
 				"IpBlocked",
 				"Could not retrieve a transcript",
-				"MissingDependencyException"
+				"MissingDependencyException",
+				"youtube.com/about/press/"
 			]
 		},
 		{

@@ -303,6 +303,18 @@ describe("parseVerificationCorpus & selectVerificationCases (VF-2, D3, D38, D44)
 		expect(spaCases.some((c) => c.expectByProfile.full.kind === "error")).toBe(
 			true,
 		);
+		for (const id of ["youtube-watch", "youtube-shortlink"]) {
+			const ytCase = parsed.value.cases.find((c) => c.id === id);
+			expect(ytCase).toBeDefined();
+			if (!ytCase) continue;
+			const outcome = classifyCaseOutcome("node-stdio", ytCase, {
+				isError: false,
+				text: "[About](https://www.youtube.com/about/)[Press](https://www.youtube.com/about/press/)",
+				hasOutputPath: false,
+				durationMs: 1200,
+			});
+			expect(outcome.status).toBe("BLOCKED");
+		}
 	});
 });
 
