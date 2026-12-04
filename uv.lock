@@ -9,10 +9,10 @@ resolution-markers = [
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'emscripten'",
     "python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -615,6 +615,30 @@ wheels = [
 ]
 
 [[package]]
+name = "markdownify-mcp"
+version = "2.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "markitdown" },
+]
+
+[package.optional-dependencies]
+all = [
+    { name = "markitdown", extra = ["all"] },
+]
+pdf = [
+    { name = "markitdown", extra = ["pdf"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "markitdown", specifier = ">=0.1.9,<0.2" },
+    { name = "markitdown", extras = ["all"], marker = "extra == 'all'" },
+    { name = "markitdown", extras = ["pdf"], marker = "extra == 'pdf'" },
+]
+provides-extras = ["all", "pdf"]
+
+[[package]]
 name = "markitdown"
 version = "0.1.9"
 source = { registry = "https://pypi.org/simple" }
@@ -826,30 +850,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/7e/7e/6cd886876f435b10685db9b9f7eeb70356f99e052116f4e5f11c5792c714/numpy-2.5.4-cp314-cp314t-win_amd64.whl", hash = "sha256:067374eb538c34c745436365cf7b0112595c1d326f21ce4ff340f61230239fbb", size = 12901584, upload-time = "2026-10-10T20:04:24.99Z" },
     { url = "https://files.pythonhosted.org/packages/38/1b/3c1684f6a06f7307f2335fca6e486cb162847fb97e91d65f8eb5cabad213/numpy-2.5.4-cp314-cp314t-win_arm64.whl", hash = "sha256:e94aef2c639da4a960ad0db8e06471208d8589974953d78b61d345b4eb99e394", size = 10891152, upload-time = "2026-10-10T20:04:27.52Z" },
 ]
-
-[[package]]
-name = "ocr"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "markitdown" },
-]
-
-[package.optional-dependencies]
-all = [
-    { name = "markitdown", extra = ["all"] },
-]
-pdf = [
-    { name = "markitdown", extra = ["pdf"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "markitdown", specifier = ">=0.1.9,<0.2" },
-    { name = "markitdown", extras = ["all"], marker = "extra == 'all'" },
-    { name = "markitdown", extras = ["pdf"], marker = "extra == 'pdf'" },
-]
-provides-extras = ["all", "pdf"]
 
 [[package]]
 name = "olefile"
