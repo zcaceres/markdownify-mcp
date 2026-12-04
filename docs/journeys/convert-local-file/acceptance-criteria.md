@@ -7,7 +7,7 @@ only) or a structured MCP tool error (`isError: true`). Built so far as the MCP 
 
 Rules that hold whichever journey is involved, and the decisions (D#), questions (U#) and invariants (I#) cited here,
 are in [`REQUIREMENTS.md`](../../../REQUIREMENTS.md). These criteria say what the **MCP Client** can do and see; they
-cite rules rather than restate them. Each slice's [spec](specs/) names the criteria it covers.
+cite rules rather than restate them.
 
 Each criterion is one or more Gherkin scenarios tagged with its id (`@LF-1`) and the decisions, questions and
 invariants it cites. Scenarios that share an id make up one criterion. A criterion that cites an open question (U#)
@@ -24,45 +24,45 @@ holds only for the prototype's stand-in until that question is decided.
 ## 1. Validate request & path shape
 
 ```gherkin
-@LF-1 @D3 @D8
+@LF-1 @D8 @D51
 Scenario: Missing, empty, or invalid filepath argument is refused as a tool error
   Given an MCP Client calls a local file conversion tool with a missing, blank, or non-string filepath
   When the server validates the request
   Then it refuses the request with a structured MCP tool error (D8)
 
-@LF-2 @D8 @D18
+@LF-2 @D8 @D17
 Scenario: Bare relative file path is refused while absolute and tilde-prefixed paths are accepted
   Given an MCP Client passes a relative path such as "report.pdf" or "./report.pdf"
   When the server validates the path shape
-  Then it refuses the request without touching the filesystem (D18)
+  Then it refuses the request without touching the filesystem (D17)
 ```
 
 ## 2. Enforce File Access Policy & Allowed Paths
 
 ```gherkin
-@LF-3 @D6 @D8 @D9 @D23
+@LF-3 @D6 @D8
 Scenario: Local file tools fail closed when file access is disabled in HTTP mode
-  Given the server is configured with local file access disabled per D9 and without the D23 opt-out
+  Given the server is configured with local file access disabled per D6 and without the unrestricted opt-out
   When an MCP Client calls any local file conversion tool
-  Then the server refuses the request with a structured MCP tool error without touching the filesystem (D8, D9, D23)
+  Then the server refuses the request with a structured MCP tool error without touching the filesystem (D6, D8)
 
-@LF-4 @D6 @D21 @D23 @I2
+@LF-4 @D6 @I2
 Scenario: Allowed Paths permits files within configured directories and blocks escapes before checking existence
-  Given Allowed Paths is configured via MD_ALLOWED_PATHS (D23)
+  Given Allowed Paths is configured via MD_ALLOWED_PATHS (D6)
   When an MCP Client requests a file inside an Allowed Path (including after ~ expansion)
   Then access is permitted (I2)
 
-@LF-4 @D6 @D21 @D23 @I2
+@LF-4 @D6 @I2
 Scenario: Out-of-bounds paths, traversal, prefix siblings, and escaping symlinks are refused before existence checks
   Given Allowed Paths is configured to "/data"
   When an MCP Client requests "/etc/missing.pdf", "/data/../etc/passwd", "/data-evil/doc.pdf", or a symlink inside "/data" targeting outside "/data"
-  Then the server refuses the request as outside Allowed Paths without revealing whether the target exists (D21, I2)
+  Then the server refuses the request as outside Allowed Paths without revealing whether the target exists (I2)
 
-@LF-4 @D8 @D24
+@LF-4 @D6 @D8
 Scenario: Explicitly set empty or delimiter-only MD_ALLOWED_PATHS fails closed
   Given MD_ALLOWED_PATHS is set in the environment to an empty, whitespace-only, or delimiter-only value
   When an MCP Client calls a local file conversion tool
-  Then the server refuses the request with a structured configuration error instead of falling back to unrestricted access (D8, D24)
+  Then the server refuses the request with a structured configuration error instead of falling back to unrestricted access (D6, D8)
 ```
 
 ## 3. Verify target file
@@ -78,11 +78,11 @@ Scenario: Missing file, directory, or unreadable file is rejected before spawnin
 ## 4. Convert via `markitdown`
 
 ```gherkin
-@LF-6 @D3 @D5 @D19 @I3
+@LF-6 @D17 @D51 @I3
 Scenario: Readable Local File is converted via markitdown without a separate input file size cap
   Given a readable Local File at an allowed path
   When the MCP Client converts the Local File
-  Then the server invokes markitdown via execFile and produces the derived Markdown Result (D19, I3)
+  Then the server invokes markitdown via execFile and produces the derived Markdown Result (D17, I3)
 
 @LF-7 @D4 @D8 @D16
 Scenario: Empty or whitespace-only markitdown output returns an empty Markdown Result
@@ -90,11 +90,11 @@ Scenario: Empty or whitespace-only markitdown output returns an empty Markdown R
   When conversion completes
   Then the server returns an empty Markdown Result rather than failing (D16)
 
-@LF-8 @D20
+@LF-8 @D16
 Scenario: Local File output beginning with DOCTYPE or html is preserved
   Given markitdown exits 0 with text beginning with "<!DOCTYPE html>" for a Local File
   When conversion completes
-  Then the server returns the text as a Markdown Result instead of rejecting it as an unconverted web SPA (D20)
+  Then the server returns the text as a Markdown Result instead of rejecting it as an unconverted web SPA (D16)
 
 @LF-9 @D4 @D8 @D22
 Scenario: Converter failures, missing binary, and MissingDependencyException return structured errors
@@ -102,25 +102,25 @@ Scenario: Converter failures, missing binary, and MissingDependencyException ret
   When the MCP Client converts a Local File
   Then the server returns a structured MCP tool error, including a markitdown[all] vs slim Docker pdf hint on MissingDependencyException (D4, D8, D22)
 
-@LF-10 @D7 @D13
+@LF-10 @D7
 Scenario: Converter exceeding MD_MARKITDOWN_TIMEOUT_MS is aborted and invalid MD_* config is refused
-  Given markitdown runs longer than the configured or default MD_MARKITDOWN_TIMEOUT_MS (D7, D13) or MD_MARKITDOWN_TIMEOUT_MS is invalid
+  Given markitdown runs longer than the configured or default MD_MARKITDOWN_TIMEOUT_MS (D7) or MD_MARKITDOWN_TIMEOUT_MS is invalid
   When the MCP Client converts a Local File
-  Then the server aborts or refuses the request with a structured error (D7, D13)
+  Then the server aborts or refuses the request with a structured error (D7)
 ```
 
 ## 5. Return Markdown Result
 
 ```gherkin
-@LF-11 @D3 @D5 @D8
+@LF-11 @D8 @D51
 Scenario: All six local file tools return derived Markdown Result text without an output path
   Given an MCP Client calls pdf-to-markdown, image-to-markdown, audio-to-markdown, docx-to-markdown, xlsx-to-markdown, or pptx-to-markdown on a valid Local File
   When conversion succeeds
-  Then the server returns the derived Markdown Result text with no output path (D3, D5)
+  Then the server returns the derived Markdown Result text with no output path (D51)
 
-@LF-12 @D4 @D11 @I2 @I3
+@LF-12 @D4 @I2 @I3
 Scenario: Live harness converts real repository sample files and enforces live Allowed Paths and symlink checks
   Given the harness runs in live mode against src/sample-data/
   When the live verification suite converts real PDF, DOCX, XLSX, PPTX, and image files and tests Allowed Paths and symlink escapes
-  Then valid files convert via the real markitdown CLI and escaping paths are refused (D4, D11, I2, I3)
+  Then valid files convert via the real markitdown CLI and escaping paths are refused (D4, I2, I3)
 ```

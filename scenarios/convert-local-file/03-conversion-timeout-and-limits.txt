@@ -1,6 +1,6 @@
-# Slice 03: Conversion Timeout and Limits (LF-10, D7, D13)
+# Slice 03: Conversion Timeout and Limits (LF-10, D7)
 
-# LF-10 (D7, D13): default 60s markitdown timeout aborts slow Local File conversions and advances the clock
+# LF-10 (D7): default 60s markitdown timeout aborts slow Local File conversions and advances the clock
 > filesystem put /data/large.pdf
 created file /data/large.pdf
 
@@ -16,7 +16,7 @@ error: Conversion timed out after 60000ms
 > clock
 2026-01-05T09:01:00.000Z
 
-# LF-10 (D7, D13): MD_MARKITDOWN_TIMEOUT_MS overrides the default timeout (slow fails, within-budget succeeds)
+# LF-10 (D7): MD_MARKITDOWN_TIMEOUT_MS overrides the default timeout (slow fails, within-budget succeeds)
 > config set MD_MARKITDOWN_TIMEOUT_MS 5000
 config MD_MARKITDOWN_TIMEOUT_MS = 5000
 
@@ -36,7 +36,7 @@ ok: pdf-to-markdown (path: none)
 > clock
 2026-01-05T09:01:09.000Z
 
-# LF-10 (D8, D13): invalid MD_MARKITDOWN_TIMEOUT_MS values are refused cleanly before invoking markitdown
+# LF-10 (D7, D8): invalid MD_MARKITDOWN_TIMEOUT_MS values are refused cleanly before invoking markitdown
 > reset
 the world is back to its fixtures
 

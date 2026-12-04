@@ -1,6 +1,6 @@
-# Slice 03: Compact Toolset Selection and Strict Enforcement (MC-7, D2, D3, D8, D32, D47, D48, D49, D51, D52)
+# Slice 03: Compact Toolset Selection and Strict Enforcement (MC-7, D8, D32, D47, D48, D49, D51, D52)
 
-# MC-7 (D2, D32, D51): Server Configuration defaults to compact, respects MCP_TOOLSET, lets CLI win, and fails fast on unknown values
+# MC-7 (D32, D51): Server Configuration defaults to compact, respects MCP_TOOLSET, lets CLI win, and fails fast on unknown values
 > serve config
 transport: stdio
 host: 127.0.0.1
@@ -34,7 +34,7 @@ toolset: compact
 > serve config --toolset=minimal
 error: Unknown toolset "minimal". Supported values: classic, compact
 
-# MC-7 (D53): enum values (transport, toolset) are trimmed and lowercased, while explicit empty CLI flags fail fast
+# MC-7 (D32): enum values (transport, toolset) are trimmed and lowercased, while explicit empty CLI flags fail fast
 > config set MCP_TOOLSET COMPACT
 config MCP_TOOLSET = COMPACT
 

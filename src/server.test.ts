@@ -34,7 +34,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		return content[0]?.text ?? "";
 	}
 
-	test("exposes 4 compact tools by default (and all 11 classic tools when opted in) and returns concise isError: true for unknown tools (SC-3, D3, D8, D51)", async () => {
+	test("exposes 4 compact tools by default (and all 11 classic tools when opted in) and returns concise isError: true for unknown tools (SC-3, D8, D51)", async () => {
 		await withClient(async (client) => {
 			const listed = await client.listTools();
 			expect(listed.tools.map((tool) => tool.name).sort()).toEqual([
@@ -75,7 +75,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		);
 	});
 
-	test("rejects unrecognized tools/list pagination cursor with JSON-RPC -32602 (SC-3, D57)", async () => {
+	test("rejects unrecognized tools/list pagination cursor with JSON-RPC -32602 (SC-3, D51)", async () => {
 		await withClient(async (client) => {
 			let caught: unknown;
 			try {
@@ -195,7 +195,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		}
 	});
 
-	test("returns typed structuredContent alongside content text on get-markdown-file and omits structuredContent on errors (MC-6, D8, D49, D50)", async () => {
+	test("returns typed structuredContent alongside content text on get-markdown-file and omits structuredContent on errors (MC-6, D8, D49)", async () => {
 		const sampleMd = resolve(import.meta.dir, "sample-data", "test.md");
 		const expectedRealPath = realpathSync(sampleMd);
 		await withClient(async (client) => {
@@ -249,7 +249,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		});
 	});
 
-	test("routes local file tools through validateLocalFileRequest for blank and relative paths (LF-1, LF-2, D18)", async () => {
+	test("routes local file tools through validateLocalFileRequest for blank and relative paths (LF-1, LF-2, D17)", async () => {
 		await withClient(async (client) => {
 			const blank = await client.callTool({
 				name: "convert-local-file",
@@ -289,7 +289,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		});
 	});
 
-	test("routes convert-git-repo through validateGitRepoRequest and stays enabled in HTTP mode (GR-1..GR-3, GR-8, D9, D29)", async () => {
+	test("routes convert-git-repo through validateGitRepoRequest and stays enabled in HTTP mode (GR-1..GR-3, GR-8, D6, D29)", async () => {
 		const savedAllowed = process.env.MD_ALLOWED_PATHS;
 		const savedOptOut = process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 		delete process.env.MD_ALLOWED_PATHS;
@@ -330,7 +330,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		}
 	});
 
-	test("enforces HTTP fail-closed policy, D23 opt-out, and D24 empty MD_ALLOWED_PATHS across local file tools including get-markdown-file (LF-3, D9, D23, D24)", async () => {
+	test("enforces HTTP fail-closed policy, unrestricted opt-out, and empty MD_ALLOWED_PATHS across local file tools including get-markdown-file (LF-3, D6)", async () => {
 		const savedAllowed = process.env.MD_ALLOWED_PATHS;
 		const savedOptOut = process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 		delete process.env.MD_ALLOWED_PATHS;
@@ -360,7 +360,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 				{ transport: "http" },
 			);
 
-			// D23 opt-out via env var allows proceeding past the HTTP policy gate
+			// D6 opt-out via env var allows proceeding past the HTTP policy gate
 			process.env.MCP_ALLOW_UNRESTRICTED_PATHS = "true";
 			await withClient(
 				async (client) => {
@@ -375,7 +375,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 			);
 			delete process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 
-			// D23 opt-out via CLI option allows proceeding past the HTTP policy gate
+			// D6 opt-out via CLI option allows proceeding past the HTTP policy gate
 			await withClient(
 				async (client) => {
 					const res = await client.callTool({
@@ -388,7 +388,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 				{ transport: "http", allowUnrestrictedPaths: true },
 			);
 
-			// D24: explicitly set empty MD_ALLOWED_PATHS fails closed even in stdio mode
+			// D6: explicitly set empty MD_ALLOWED_PATHS fails closed even in stdio mode
 			process.env.MD_ALLOWED_PATHS = "   ";
 			await withClient(async (client) => {
 				const res = await client.callTool({
@@ -409,7 +409,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		}
 	});
 
-	test("compact Toolset exposes 4 capability tools, enforces strict Toolset membership, HTTP D9 gating, and structured outputs (MC-7, D9, D47-D52)", async () => {
+	test("compact Toolset exposes 4 capability tools, enforces strict Toolset membership, HTTP D6 gating, and structured outputs (MC-7, D6, D47, D48, D49, D51, D52)", async () => {
 		const savedAllowed = process.env.MD_ALLOWED_PATHS;
 		const savedOptOut = process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 		delete process.env.MD_ALLOWED_PATHS;

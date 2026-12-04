@@ -92,7 +92,7 @@ describe("parseCliArgs", () => {
 		);
 	});
 
-	test("entrypoint supports --help, --version, and fails fast on invalid MD_* limits (SC-1, SC-2, D32, D56)", () => {
+	test("entrypoint supports --help, --version, and fails fast on invalid MD_* limits (SC-1, SC-2, D7, D32)", () => {
 		const entrypoint = resolve(import.meta.dir, "index.ts");
 
 		const versionRun = spawnSync(process.execPath, [entrypoint, "--version"], {
@@ -362,7 +362,7 @@ describe("Streamable HTTP server", () => {
 		expect(goodOrigin.status).toBe(200);
 	});
 
-	test("enforces D9 fail-closed local file blocking, D23 opt-out, and D8 unknown tool error over live HTTP POST /mcp (SC-3, SC-8, D8, D9, D23)", async () => {
+	test("enforces D6 fail-closed local file blocking, unrestricted opt-out, and D8 unknown tool error over live HTTP POST /mcp (SC-3, SC-8, D6, D8)", async () => {
 		const savedAllowed = process.env.MD_ALLOWED_PATHS;
 		const savedOptOut = process.env.MCP_ALLOW_UNRESTRICTED_PATHS;
 		delete process.env.MD_ALLOWED_PATHS;
@@ -418,7 +418,7 @@ describe("Streamable HTTP server", () => {
 
 			await closeServer();
 
-			// Opt-in Classic Toolset over live HTTP exposes all 11 format-specific tools passing full audit (MC-7, D3, D51)
+			// Opt-in Classic Toolset over live HTTP exposes all 11 format-specific tools passing full audit (MC-7, D51)
 			const classicPort = await listen({ toolset: "classic" });
 			const classicListRes = await rawRequest(classicPort, {
 				path: "/mcp",
@@ -459,7 +459,7 @@ describe("Streamable HTTP server", () => {
 
 			await closeServer();
 
-			// D23 opt-out passes the HTTP fail-closed gate and reaches filesystem validation
+			// D6 opt-out passes the HTTP fail-closed gate and reaches filesystem validation
 			const optOutPort = await listen({ allowUnrestrictedPaths: true });
 			const optOutResult = await callOverHttp(
 				optOutPort,
@@ -479,7 +479,7 @@ describe("Streamable HTTP server", () => {
 		}
 	});
 
-	test("startHttpServer passes default compact toolset to startupDiagnostics when omitted (D51, SC-1, MC-7)", async () => {
+	test("startHttpServer passes default compact toolset to startupDiagnostics when omitted (SC-1, MC-7, D51)", async () => {
 		const diagnosticsSpy = spyOn(serverConfigQueries, "startupDiagnostics");
 		const consoleErrorSpy = spyOn(console, "error").mockImplementation(
 			() => {},

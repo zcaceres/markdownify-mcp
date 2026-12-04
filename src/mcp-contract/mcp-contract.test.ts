@@ -109,7 +109,7 @@ describe("toolContractAudit cross-provider contract checks (MC-3, MC-4, D47, D48
 	});
 });
 
-describe("formatStructuredToolResult (MC-6, D49, D50)", () => {
+describe("formatStructuredToolResult (MC-6, D49)", () => {
 	test("formats conversion results with text content and { markdown } structuredContent without truncation", () => {
 		const largeMarkdown = `# Large\n${"a".repeat(150_000)}`;
 		const formatted = formatStructuredToolResult({ text: largeMarkdown });

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { classifyCaseOutcome } from "../../src/e2e-verification/verbs.ts";
 import { adHocToCase } from "./runner.ts";
 
-describe("adHocToCase (VF-11, D4, D16, D42, D51)", () => {
+describe("adHocToCase (VF-11, D4, D16, D38, D51)", () => {
 	test("allows empty output for compact convert-local-file probes targeting image files", () => {
 		const testCase = adHocToCase({
 			tool: "convert-local-file",

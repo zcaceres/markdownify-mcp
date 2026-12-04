@@ -81,7 +81,7 @@ test(
 		const result = await Markdownify.toMarkdown({ filePath: imagePath });
 
 		expect(result).toBeDefined();
-		// Real 1x1 JPEG returns EXIF metadata when exiftool is installed, or empty string otherwise (D4, D16, D42)
+		// Real 1x1 JPEG returns EXIF metadata when exiftool is installed, or empty string otherwise (D4, D16, D38)
 		expect(
 			result.text.trim() === "" || result.text.includes("ImageSize: 1x1"),
 		).toBe(true);
@@ -276,7 +276,7 @@ test("Markdownify.get throws error for non-existent file", async () => {
 	);
 });
 
-test("Markdownify.get rejects relative paths, directories, and .md symlinks to non-Markdown targets while accepting .MD and returning realpath (D8, D25, D26, D27)", async () => {
+test("Markdownify.get rejects relative paths, directories, and .md symlinks to non-Markdown targets while accepting .MD and returning realpath (D8, D17, D26)", async () => {
 	await expect(Markdownify.get({ filePath: "README.md" })).rejects.toThrow(
 		'File path "README.md" must be an absolute path or start with ~/',
 	);
@@ -683,7 +683,7 @@ test("Markdownify.toMarkdown normalizes whitespace-only exit-0 output to empty s
 	}
 });
 
-test("Markdownify.toMarkdown allows 10 redirect hops and rejects an 11th redirect (D13)", async () => {
+test("Markdownify.toMarkdown allows 10 redirect hops and rejects an 11th redirect (D7)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
 	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	Markdownify["_markitdown"] = mock(async () => "# Hop 10") as any;
@@ -722,7 +722,7 @@ test("Markdownify.toMarkdown allows 10 redirect hops and rejects an 11th redirec
 	}
 });
 
-test("Markdownify.toMarkdown infers temp file extension from Content-Type on extensionless URLs (D10, D15)", async () => {
+test("Markdownify.toMarkdown infers temp file extension from Content-Type on extensionless URLs (D10)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
 	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	let receivedPath = "";
@@ -751,7 +751,7 @@ test("Markdownify.toMarkdown infers temp file extension from Content-Type on ext
 	}
 });
 
-test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES (D13)", async () => {
+test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES (D7)", async () => {
 	const savedMax = process.env.MD_MAX_DOWNLOAD_BYTES;
 	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_MAX_DOWNLOAD_BYTES = "10";
@@ -783,7 +783,7 @@ test("Markdownify.toMarkdown aborts downloads exceeding MD_MAX_DOWNLOAD_BYTES (D
 	}
 });
 
-test("Markdownify.toMarkdown enforces MD_FETCH_TIMEOUT_MS on fetch abort (D13)", async () => {
+test("Markdownify.toMarkdown enforces MD_FETCH_TIMEOUT_MS on fetch abort (D7)", async () => {
 	const savedTimeout = process.env.MD_FETCH_TIMEOUT_MS;
 	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_FETCH_TIMEOUT_MS = "50";
@@ -828,7 +828,7 @@ test("Markdownify.toMarkdown rejects directory paths before invoking markitdown 
 	}
 });
 
-test("Markdownify.toMarkdown preserves <!DOCTYPE html> output on local files (D20)", async () => {
+test("Markdownify.toMarkdown preserves <!DOCTYPE html> output on local files (D16)", async () => {
 	const originalMarkitdown = Markdownify["_markitdown"];
 	Markdownify["_markitdown"] = mock(
 		async (
@@ -854,7 +854,7 @@ test("Markdownify.toMarkdown preserves <!DOCTYPE html> output on local files (D2
 	}
 });
 
-test("Markdownify.toMarkdown enforces MD_MARKITDOWN_TIMEOUT_MS on local files without requiring web fetch limits (LF-10, D13)", async () => {
+test("Markdownify.toMarkdown enforces MD_MARKITDOWN_TIMEOUT_MS on local files without requiring web fetch limits (LF-10, D7)", async () => {
 	const savedMarkitdown = process.env.MD_MARKITDOWN_TIMEOUT_MS;
 	const savedFetch = process.env.MD_FETCH_TIMEOUT_MS;
 	const originalMarkitdown = Markdownify["_markitdown"];
@@ -893,7 +893,7 @@ test("Markdownify.toMarkdown enforces MD_MARKITDOWN_TIMEOUT_MS on local files wi
 	}
 });
 
-test("Markdownify.fromRepo rejects invalid MD_REPOMIX_TIMEOUT_MS before invoking repomix (GR-7, D28)", async () => {
+test("Markdownify.fromRepo rejects invalid MD_REPOMIX_TIMEOUT_MS before invoking repomix (GR-7, D7)", async () => {
 	const saved = process.env.MD_REPOMIX_TIMEOUT_MS;
 	try {
 		process.env.MD_REPOMIX_TIMEOUT_MS = "0";
@@ -908,7 +908,7 @@ test("Markdownify.fromRepo rejects invalid MD_REPOMIX_TIMEOUT_MS before invoking
 	}
 });
 
-test("Markdownify.toMarkdown reports fetch timeout when response body stalls past MD_FETCH_TIMEOUT_MS (WU-6, D13)", async () => {
+test("Markdownify.toMarkdown reports fetch timeout when response body stalls past MD_FETCH_TIMEOUT_MS (WU-6, D7)", async () => {
 	const saved = process.env.MD_FETCH_TIMEOUT_MS;
 	const originalPinnedFetch = Markdownify["_pinnedFetch"];
 	process.env.MD_FETCH_TIMEOUT_MS = "40";

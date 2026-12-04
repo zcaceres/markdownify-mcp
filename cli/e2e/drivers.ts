@@ -236,7 +236,7 @@ const runHttpSecurityProbes = async (
 		status: guardsOk ? "PASS" : "FAIL",
 		durationMs: Date.now() - t1,
 		detail: guardsOk
-			? "verified Host and Origin 403 guards (I5, D33)"
+			? "verified Host and Origin 403 guards (D33, I5)"
 			: `expected 403 & 403, got Host=${badHost.status} Origin=${badOrigin.status}`,
 	});
 
@@ -457,7 +457,7 @@ export const provisionFormFactor = async (
 				const outcomes: CaseOutcome[] = [];
 				const sampleMd = join(ctx.sampleDir, "test.md");
 
-				// 1. --version and --help exit 0 cleanly (CL-1, D60, D63)
+				// 1. --version and --help exit 0 cleanly (CL-1, D58)
 				const t0 = Date.now();
 				const ver = await runCliSubprocess(
 					distCliEntry,
@@ -490,7 +490,7 @@ export const provisionFormFactor = async (
 						: `version exit=${ver.exitCode} help exit=${help.exitCode}`,
 				});
 
-				// 2. Raw read vs --json structured output (CL-5, CL-7, D62)
+				// 2. Raw read vs --json structured output (CL-5, CL-7, D58)
 				const t1 = Date.now();
 				const rawRead = await runCliSubprocess(
 					distCliEntry,
@@ -532,11 +532,11 @@ export const provisionFormFactor = async (
 					status: readOk ? "PASS" : "FAIL",
 					durationMs: Date.now() - t1,
 					detail: readOk
-						? "verified raw verbatim stdout and --json { path, markdown } parity (D62)"
+						? "verified raw verbatim stdout and --json { path, markdown } parity (D58)"
 						: `raw exit=${rawRead.exitCode} json exit=${jsonRead.exitCode}`,
 				});
 
-				// 3. MD_ALLOWED_PATHS enforcement and fail-fast MD_* limits (CL-2, CL-3, D56, D61)
+				// 3. MD_ALLOWED_PATHS enforcement and fail-fast MD_* limits (CL-2, CL-3, D7, D58)
 				const t2 = Date.now();
 				const blocked = await runCliSubprocess(
 					distCliEntry,
@@ -568,7 +568,7 @@ export const provisionFormFactor = async (
 					status: guardsOk ? "PASS" : "FAIL",
 					durationMs: Date.now() - t2,
 					detail: guardsOk
-						? "verified MD_ALLOWED_PATHS containment and fail-fast MD_* startup limits (D56, D61)"
+						? "verified MD_ALLOWED_PATHS containment and fail-fast MD_* startup limits (D7, D58)"
 						: `blocked exit=${blocked.exitCode} badLimit exit=${badLimit.exitCode}`,
 				});
 
@@ -747,8 +747,8 @@ export const provisionFormFactor = async (
 						return {
 							ok,
 							detail: ok
-								? "verified D9 fail-closed refusal when MD_ALLOWED_PATHS is unset"
-								: `expected D9 refusal, got isError=${String(res.isError)} text=${text}`,
+								? "verified D6 fail-closed refusal when MD_ALLOWED_PATHS is unset"
+								: `expected D6 refusal, got isError=${String(res.isError)} text=${text}`,
 						};
 					} finally {
 						await d9Client.close().catch(() => {});
@@ -910,8 +910,8 @@ export const provisionFormFactor = async (
 						return {
 							ok,
 							detail: ok
-								? "verified container D9 fail-closed refusal when MD_ALLOWED_PATHS is unset"
-								: `expected D9 refusal, got isError=${String(res.isError)} text=${text}`,
+								? "verified container D6 fail-closed refusal when MD_ALLOWED_PATHS is unset"
+								: `expected D6 refusal, got isError=${String(res.isError)} text=${text}`,
 						};
 					} finally {
 						await d9Client.close().catch(() => {});
@@ -926,7 +926,7 @@ export const provisionFormFactor = async (
 		};
 	}
 
-	// npm-package Form Factor (D43): pack tarball, install into fresh temp dir, invoke bin over stdio
+	// npm-package Form Factor (D37): pack tarball, install into fresh temp dir, invoke bin over stdio
 	await access(distEntry);
 	const tempDir = await mkdtemp(join(tmpdir(), "markdownify-npm-e2e-"));
 	try {

@@ -21,7 +21,7 @@ ok: pdf-to-markdown (path: none)
 ok: docx-to-markdown (path: none)
 | # Allowed Doc
 
-# LF-4 (D21, I2): out-of-bounds missing file, .. traversal, and prefix-sibling are rejected BEFORE existence checks
+# LF-4 (I2): out-of-bounds missing file, .. traversal, and prefix-sibling are rejected BEFORE existence checks
 > convert pdf-to-markdown /etc/does-not-exist.pdf
 error: Path "/etc/does-not-exist.pdf" is outside the allowed directories. Set MD_ALLOWED_PATHS to a :-separated list that includes a parent directory (currently allowed: /data:/home/user/docs).
 
@@ -51,7 +51,7 @@ created symlink /data/alias.pdf -> /data/report.pdf
 ok: pdf-to-markdown (path: none)
 | # Allowed Doc
 
-# LF-4 (D8, D24): explicitly set empty or delimiter-only MD_ALLOWED_PATHS fails closed (never falls back to unrestricted)
+# LF-4 (D6, D8): explicitly set empty or delimiter-only MD_ALLOWED_PATHS fails closed (never falls back to unrestricted)
 > reset
 the world is back to its fixtures
 
@@ -64,7 +64,7 @@ created file /data/doc.pdf
 > convert pdf-to-markdown /data/doc.pdf
 error: MD_ALLOWED_PATHS is set but contains no valid directories. Specify at least one directory or unset MD_ALLOWED_PATHS.
 
-# LF-4 (D6, D23): legacy MD_SHARE_DIR is ignored now that MD_ALLOWED_PATHS is the sole variable
+# LF-4 (D6): legacy MD_SHARE_DIR is ignored now that MD_ALLOWED_PATHS is the sole variable
 > reset
 the world is back to its fixtures
 
@@ -81,7 +81,7 @@ markitdown stubbed
 ok: pdf-to-markdown (path: none)
 | # Unrestricted
 
-# LF-3 (D6, D8, D9, D23): HTTP mode fails closed on local file tools when Allowed Paths is unset, unless explicitly opted out
+# LF-3 (D6, D8): HTTP mode fails closed on local file tools when Allowed Paths is unset, unless explicitly opted out
 > reset
 the world is back to its fixtures
 

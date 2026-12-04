@@ -117,7 +117,7 @@ const parseIntEnv = (
 	return ok(parsed);
 };
 
-/** Parse MD_* timeout, download size, and redirect limit overrides (D7, D13). */
+/** Parse MD_* timeout, download size, and redirect limit overrides (D7). */
 export const parseWebLimits = (
 	env: Readonly<Record<string, string | undefined>>,
 ): Result<WebConversionLimits, string> => {
@@ -246,7 +246,7 @@ export const checkHttpStatus = (
 	return err(`HTTP ${status} fetching ${url}`);
 };
 
-/** Infer Temporary File extension from Content-Type, then URL pathname, defaulting to "html" (D10, D15). */
+/** Infer Temporary File extension from Content-Type, then URL pathname, defaulting to "html" (D10). */
 export const inferTempExtension = (
 	url: string,
 	contentType?: string | null,
@@ -300,7 +300,7 @@ export const shouldPassUrlDirectly = (url: string): boolean => {
 	return false;
 };
 
-/** Reject unconverted raw HTML output from markitdown (WU-12, D3, D8). */
+/** Reject unconverted raw HTML output from markitdown (WU-12, D8, D51). */
 export const checkConvertedOutput = (
 	stdout: string,
 ): Result<string, string> => {

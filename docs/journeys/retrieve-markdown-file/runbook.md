@@ -22,9 +22,9 @@ bun run harness run scenarios/retrieve-markdown-file
 bun run harness live scenarios/live/retrieve-markdown-file.live.txt
 ```
 
-| Live suite                                       | Shows                                                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `scenarios/live/retrieve-markdown-file.live.txt` | Real Markdown File retrieval (`README.md`, `REQUIREMENTS.md`), live `Allowed Paths`, `D17`, `D24`, and `D9`/`D23` [RM-8] |
+| Live suite                                       | Shows                                                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `scenarios/live/retrieve-markdown-file.live.txt` | Real Markdown File retrieval (`README.md`, `REQUIREMENTS.md`), live `Allowed Paths`, `D17`, and `D6` [RM-8] |
 
 ## By hand
 

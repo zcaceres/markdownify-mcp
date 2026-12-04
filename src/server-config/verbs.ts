@@ -120,7 +120,7 @@ const readNextFlagValue = (
 	return ok(next);
 };
 
-/** Parse Server Configuration from CLI argv and env vars, rejecting unknown flags (D1, D2, D23, D32, D51, D53). */
+/** Parse Server Configuration from CLI argv and env vars, rejecting unknown flags (D1, D6, D32, D51). */
 export const parseServerConfiguration = (
 	argv: readonly string[],
 	env: Readonly<Record<string, string | undefined>>,
@@ -228,7 +228,7 @@ export const parseServerConfiguration = (
 	});
 };
 
-/** Validate all five MD_* conversion limit env vars fail-fast at server startup (D13, D28, D56). */
+/** Validate all five MD_* conversion limit env vars fail-fast at server startup (D7). */
 export const validateConversionLimits = (
 	env: Readonly<Record<string, string | undefined>>,
 ): Result<void, string> => {
@@ -241,7 +241,7 @@ export const validateConversionLimits = (
 	return ok(undefined);
 };
 
-/** Parse startup action (--help, --version, or validated Server Configuration + MD_* limits) (D32, D56). */
+/** Parse startup action (--help, --version, or validated Server Configuration + MD_* limits) (D7, D32). */
 export const parseServerStartup = (
 	argv: readonly string[],
 	env: Readonly<Record<string, string | undefined>>,

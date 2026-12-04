@@ -1,6 +1,6 @@
 # Slice 04: Timeouts, Download Size Cap, and Env Overrides (WU-6, WU-13)
 
-# WU-6 (D7, D13): fetch exceeding default 30s timeout is aborted and advances deterministic clock
+# WU-6 (D7): fetch exceeding default 30s timeout is aborted and advances deterministic clock
 > network stub https://example.com/slow 200 <h1>Eventually</h1>
 stubbed https://example.com/slow -> 200
 
@@ -16,7 +16,7 @@ error: Fetch timed out after 30000ms for https://example.com/slow
 > filesystem temp-count
 active temp dirs: 0
 
-# WU-6 (D7, D13): Web URL download exceeding default 25 MB cap is aborted without staging a Temporary File
+# WU-6 (D7): Web URL download exceeding default 25 MB cap is aborted without staging a Temporary File
 > reset
 the world is back to its fixtures
 
@@ -29,7 +29,7 @@ error: Download exceeded maximum size of 26214400 bytes for https://example.com/
 > filesystem staged-count
 staged count: 0
 
-# WU-13 (D7, D13, I4): markitdown exceeding default 60s timeout is aborted and cleans up Temporary File
+# WU-13 (D7, I4): markitdown exceeding default 60s timeout is aborted and cleans up Temporary File
 > reset
 the world is back to its fixtures
 
@@ -48,7 +48,7 @@ error: Conversion timed out after 60000ms
 > filesystem temp-count
 active temp dirs: 0
 
-# WU-6, WU-13 (D13): MD_* env var overrides tighten or raise limits, and invalid values fail cleanly
+# WU-6, WU-13 (D7): MD_* env var overrides tighten or raise limits, and invalid values fail cleanly
 > reset
 the world is back to its fixtures
 

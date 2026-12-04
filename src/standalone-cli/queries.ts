@@ -1,6 +1,6 @@
 import type { CliMarkdownResult } from "./nouns.js";
 
-/** Render CLI usage help for mcp-markdownify (D60, D63). */
+/** Render CLI usage help for mcp-markdownify (D58). */
 export const formatCliUsage = (version: string): string =>
 	`mcp-markdownify v${version}
 
@@ -22,7 +22,7 @@ Flags:
 Use "--" before a positional path starting with "-".
 `;
 
-/** Format a successful Markdown Result for stdout (verbatim text or --json matching MCP structuredContent) (D49, D50, D62). */
+/** Format a successful Markdown Result for stdout (verbatim text or --json matching MCP structuredContent) (D49, D58). */
 export const formatCliOutput = (
 	result: CliMarkdownResult,
 	json: boolean,

@@ -40,7 +40,7 @@ describe("createLiveFilesystem (I4)", () => {
 	});
 });
 
-describe("createLiveMarkitdown with repo sample-data (I3, D16)", () => {
+describe("createLiveMarkitdown with repo sample-data (D16, I3)", () => {
 	test(
 		"converts real PDF, DOCX, XLSX, PPTX, and image files from src/sample-data/",
 		async () => {
@@ -223,7 +223,7 @@ describe("live local file verification (LF-5, LF-12, D17, I2, I3)", () => {
 	);
 });
 
-describe("live markdown retrieval verification (RM-8, D8, D17, D25, D26, D27, I2)", () => {
+describe("live markdown retrieval verification (RM-8, D8, D17, D26, I2)", () => {
 	test("retrieves .MD/.markdown verbatim, returns realpath for in-bounds symlinks, and blocks escaping/.md->.txt symlinks and directories", async () => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdfy-live-md-"));
 		const allowedDir = path.join(tmp, "allowed");
@@ -295,7 +295,7 @@ describe("live markdown retrieval verification (RM-8, D8, D17, D25, D26, D27, I2
 	});
 });
 
-describe("createLiveRepomix offline checks (GR-9, D28, D29, D31, I1, I3)", () => {
+describe("createLiveRepomix offline checks (GR-9, D7, D8, D29, I1, I3)", () => {
 	test("returns missing error when REPOMIX_PATH points to a non-existent binary", async () => {
 		const saved = process.env.REPOMIX_PATH;
 		process.env.REPOMIX_PATH = "/nonexistent/repomix-missing-bin";
@@ -310,7 +310,7 @@ describe("createLiveRepomix offline checks (GR-9, D28, D29, D31, I1, I3)", () =>
 		}
 	});
 
-	test("aborts real repomix binary when timeoutMs is exceeded (D28)", async () => {
+	test("aborts real repomix binary when timeoutMs is exceeded (D7)", async () => {
 		const liveRepomix = createLiveRepomix(projectRoot);
 		const res = await liveRepomix.run(["--version"], 1);
 		expect(res).toEqual({

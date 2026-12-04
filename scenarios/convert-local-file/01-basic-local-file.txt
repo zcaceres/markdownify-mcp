@@ -1,6 +1,6 @@
 # Slice 01: Basic Local File Conversion (Convert Local File tracer bullet)
 
-# LF-1, LF-2 (D3, D8, D18): missing and bare relative file paths are refused without touching the filesystem
+# LF-1, LF-2 (D8, D17, D51): missing and bare relative file paths are refused without touching the filesystem
 > convert pdf-to-markdown
 error: File path is required for this tool
 
@@ -29,7 +29,7 @@ error: File is not readable: /data/locked.pdf
 > markitdown last-input
 last input: (none)
 
-# LF-6, LF-11 (D3, D5, D19, I3): readable Local File converts across local file tools and returns text with no path
+# LF-6, LF-11 (D17, D51, I3): readable Local File converts across local file tools and returns text with no path
 > filesystem put /data/report.pdf
 created file /data/report.pdf
 
@@ -43,7 +43,7 @@ ok: pdf-to-markdown (path: none)
 > markitdown last-input
 last input: /data/report.pdf
 
-# LF-2, LF-11 (D3, D18): home-relative ~/ path expands and works across office and media tools
+# LF-2, LF-11 (D17, D51): home-relative ~/ path expands and works across office and media tools
 > filesystem put /home/user/slides.pptx
 created file /home/user/slides.pptx
 
@@ -68,7 +68,7 @@ markitdown set to empty output
 ok: image-to-markdown (path: none)
 (empty)
 
-# LF-8 (D20): Local File output beginning with <!DOCTYPE html> is preserved (not rejected as a web SPA)
+# LF-8 (D16): Local File output beginning with <!DOCTYPE html> is preserved (not rejected as a web SPA)
 > filesystem put /data/html-guide.docx
 created file /data/html-guide.docx
 

@@ -103,7 +103,7 @@ export const convertLocalFile = async (
 	const delimiter = options.pathDelimiter ?? path.delimiter;
 	const expandedPath = path.resolve(ports.expandHome(request.filePath));
 
-	// Enforce Allowed Paths and HTTP fail-closed policy before existence/stat checks (D9, D21, I2).
+	// Enforce Allowed Paths and HTTP fail-closed policy before existence/stat checks (D6, I2).
 	const access = await checkFileAccess(
 		request.filePath,
 		expandedPath,

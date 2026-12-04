@@ -43,7 +43,7 @@ describe("parseDockerArgs", () => {
 	});
 });
 
-describe("runDockerChecks (SC-9, D4, D11, D22, D34, D51, I2)", () => {
+describe("runDockerChecks (SC-9, D4, D22, D37, D51, I2)", () => {
 	test("passes when container exposes default 4 compact tools, converts PDF, blocks /etc/passwd, and returns D22 hint", async () => {
 		const client: DockerMcpClient = {
 			listTools: async () => ({ tools: DEFAULT_COMPACT_TOOLS }),

@@ -11,7 +11,7 @@ expect error embedded credentials are not allowed
 > repomix last-args
 expect exact last args: (none)
 
-# GR-9, GR-5 (D3, D5, D11, I3): live GitHub shorthand and explicit branch + compress convert via real repomix CLI
+# GR-9, GR-5 (D4, D51, I3): live GitHub shorthand and explicit branch + compress convert via real repomix CLI
 > convert git-repo-to-markdown octocat/Hello-World
 expect ok
 expect exact ok: git-repo-to-markdown (path: none)
@@ -25,7 +25,7 @@ expect contains README
 > repomix last-args
 expect contains --remote-branch master --compress
 
-# GR-9, GR-7 (D7, D28, D31): tightening MD_REPOMIX_TIMEOUT_MS aborts real repomix subprocess
+# GR-9, GR-7 (D7, D8): tightening MD_REPOMIX_TIMEOUT_MS aborts real repomix subprocess
 > config set MD_REPOMIX_TIMEOUT_MS 1
 expect exact config MD_REPOMIX_TIMEOUT_MS = 1
 

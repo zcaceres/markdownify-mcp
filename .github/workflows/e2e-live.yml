@@ -83,7 +83,7 @@ jobs:
           '
 
           if [ "${code}" -eq 2 ]; then
-            echo "::warning title=Upstream BLOCKED targets::Zero server failures, but one or more external targets were blocked upstream (D41 exit code 2)."
+            echo "::warning title=Upstream BLOCKED targets::Zero server failures, but one or more external targets were blocked upstream (D39 exit code 2)."
             exit 0
           fi
           exit "${code}"

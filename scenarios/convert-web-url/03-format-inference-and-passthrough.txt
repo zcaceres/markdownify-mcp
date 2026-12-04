@@ -1,6 +1,6 @@
 # Slice 03: Format Inference, YouTube/Bing Pass-through, and Unconverted HTML (WU-8, WU-9, WU-12)
 
-# WU-8 (D10, D15): Content-Type header takes precedence over extensionless URL pathname
+# WU-8 (D10): Content-Type header takes precedence over extensionless URL pathname
 > network stub https://example.com/download?id=42 200 %PDF-1.7
 stubbed https://example.com/download?id=42 -> 200
 
@@ -20,7 +20,7 @@ last input: /tmp/markdownify-mock-1/markdown_output_1.pdf
 > filesystem temp-count
 active temp dirs: 0
 
-# WU-8 (D10, D15): ambiguous Content-Type falls back to recognized URL pathname extension
+# WU-8 (D10): ambiguous Content-Type falls back to recognized URL pathname extension
 > network stub https://example.com/files/deck.pptx 200 PK
 stubbed https://example.com/files/deck.pptx -> 200
 
@@ -37,7 +37,7 @@ ok: webpage-to-markdown (path: none)
 > markitdown last-input
 last input: /tmp/markdownify-mock-2/markdown_output_2.pptx
 
-# WU-8 (D10, D15): unknown Content-Type and unknown pathname default to .html
+# WU-8 (D10): unknown Content-Type and unknown pathname default to .html
 > network stub https://example.com/mystery 200 <p>Hello</p>
 stubbed https://example.com/mystery -> 200
 
@@ -94,7 +94,7 @@ last input: https://www.bing.com/search?q=markdown
 > filesystem staged-count
 staged count: 0
 
-# WU-12 (D3, D8, I4): raw unconverted HTML from markitdown fails conversion and cleans up Temporary File
+# WU-12 (D8, D51, I4): raw unconverted HTML from markitdown fails conversion and cleans up Temporary File
 > reset
 the world is back to its fixtures
 

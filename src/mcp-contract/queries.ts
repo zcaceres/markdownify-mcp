@@ -111,7 +111,7 @@ const scanForbiddenSchemaKeys = (
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Compute a derived Tool Contract Audit for a Toolset against cross-provider contracts (D47, D48, D49, D52, D55). */
+/** Compute a derived Tool Contract Audit for a Toolset against cross-provider contracts (D47, D48, D49, D52). */
 export const toolContractAudit = (
 	tools: readonly Tool[],
 	expectedOpenWorldByName: Readonly<Record<string, boolean>>,
@@ -297,7 +297,7 @@ export const toolContractAudit = (
 	};
 };
 
-/** Format a successful MarkdownResult with backwards-compatible content text and typed structuredContent without truncation (D49, D50). */
+/** Format a successful MarkdownResult with backwards-compatible content text and typed structuredContent without truncation (D49). */
 export const formatStructuredToolResult = (result: {
 	readonly text: string;
 	readonly path?: string;

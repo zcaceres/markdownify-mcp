@@ -13,7 +13,7 @@ import {
 	validateRepoDestination,
 } from "./verbs.js";
 
-describe("validateGitRepoRequest (GR-1, GR-2, GR-3, D3, D8, D29, I1, I3)", () => {
+describe("validateGitRepoRequest (GR-1, GR-2, GR-3, D8, D29, D51, I1, I3)", () => {
 	test("accepts valid GitHub shorthand and public https URL with optional branch and compress", () => {
 		expect(validateGitRepoRequest("octocat/Hello-World")).toEqual(
 			ok({
@@ -120,7 +120,7 @@ describe("validateGitRepoRequest (GR-1, GR-2, GR-3, D3, D8, D29, I1, I3)", () =>
 	});
 });
 
-describe("buildRepomixArgs, checkRepomixOutput, formatRepomixError (GR-5, GR-6, D30, D31, I3)", () => {
+describe("buildRepomixArgs, checkRepomixOutput, formatRepomixError (GR-5, GR-6, D8, D30, I3)", () => {
 	test("builds explicit execFile argument arrays with optional branch and compress", () => {
 		expect(
 			buildRepomixArgs({
@@ -164,7 +164,7 @@ describe("buildRepomixArgs, checkRepomixOutput, formatRepomixError (GR-5, GR-6, 
 		expect(checkRepomixOutput("# Repo", "")).toEqual(ok("# Repo"));
 	});
 
-	test("formats missing, timeout, and failed repomix errors cleanly (D31)", () => {
+	test("formats missing, timeout, and failed repomix errors cleanly (D8)", () => {
 		expect(formatRepomixError({ kind: "missing" })).toBe(
 			"repomix executable not found",
 		);
@@ -177,7 +177,7 @@ describe("buildRepomixArgs, checkRepomixOutput, formatRepomixError (GR-5, GR-6, 
 	});
 });
 
-describe("convertGitRepo (GR-4..GR-7, D5, D28, D30, D31, I1)", () => {
+describe("convertGitRepo (GR-4..GR-7, D7, D8, D30, I1)", () => {
 	const makePorts = (
 		overrides: Partial<GitRepoConversionPorts> = {},
 	): { ports: GitRepoConversionPorts; seenArgs: readonly string[][] } => {
@@ -273,7 +273,7 @@ describe("convertGitRepo (GR-4..GR-7, D5, D28, D30, D31, I1)", () => {
 		expect(dnsFailCtx.seenArgs).toEqual([]);
 	});
 
-	test("skips DNS lookup for shorthand repos and passes custom repomixTimeoutMs (GR-4, GR-7, D28)", async () => {
+	test("skips DNS lookup for shorthand repos and passes custom repomixTimeoutMs (GR-4, GR-7, D7)", async () => {
 		let dnsCalled = false;
 		let seenTimeout: number | undefined;
 		const res = await convertGitRepo(
@@ -296,7 +296,7 @@ describe("convertGitRepo (GR-4..GR-7, D5, D28, D30, D31, I1)", () => {
 	});
 });
 
-describe("validateRepoDestination & parseGitRepoLimits (GR-4, GR-7, D7, D28, I1)", () => {
+describe("validateRepoDestination & parseGitRepoLimits (GR-4, GR-7, D7, I1)", () => {
 	test("validates explicit http(s) URL DNS and skips GitHub shorthands", async () => {
 		expect(
 			await validateRepoDestination(

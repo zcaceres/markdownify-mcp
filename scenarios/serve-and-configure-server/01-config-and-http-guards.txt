@@ -1,6 +1,6 @@
 # Slice 01: Server Configuration and HTTP Request Guards (SC-1, SC-2, SC-4, SC-5, SC-6, SC-7)
 
-# SC-1 (D1, D2, D6, D23): defaults select stdio on 127.0.0.1:3000 and CLI flags override MCP_* env vars
+# SC-1 (D1, D6): defaults select stdio on 127.0.0.1:3000 and CLI flags override MCP_* env vars
 > serve config
 transport: stdio
 host: 127.0.0.1
@@ -47,7 +47,7 @@ action: help
 > serve config --version
 action: version
 
-# SC-2 (D2, D32, D56): unknown CLI flags, missing flag values, positional args, bad transport/port/host, and invalid MD_* limits fail fast
+# SC-2 (D7, D32): unknown CLI flags, missing flag values, positional args, bad transport/port/host, and invalid MD_* limits fail fast
 > serve config --transprot=http
 error: Unknown CLI argument "--transprot=http". Supported flags: --transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version
 
@@ -122,7 +122,7 @@ http: 403 Forbidden: invalid Host header
 > serve check-http POST /mcp host=mcp.example.com origin=https://app.example.com
 http: allow
 
-# SC-7 (D6, D9, D23, D24, D33, D35, D36): HTTP Startup Diagnostics reflect File Access Policy and non-loopback binding
+# SC-7 (D6, D33): HTTP Startup Diagnostics reflect File Access Policy and non-loopback binding
 > reset
 the world is back to its fixtures
 
