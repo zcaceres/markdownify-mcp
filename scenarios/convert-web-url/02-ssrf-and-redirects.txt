@@ -65,7 +65,7 @@ fetch count: 1
 > filesystem temp-count
 active temp dirs: 0
 
-# WU-5 (D13): redirect chain exceeding maxRedirects (10) is refused cleanly
+# WU-5 (D7): redirect chain exceeding maxRedirects (10) is refused cleanly
 > reset
 the world is back to its fixtures
 

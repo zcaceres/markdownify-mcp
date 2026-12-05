@@ -248,7 +248,7 @@ const checkToolsAndContracts = async (
 				detail: listOk
 					? toolset === "compact"
 						? "exposes all 4 compact MCP tools (D51)"
-						: "exposes all 11 classic MCP tools (D3)"
+						: "exposes all 11 classic MCP tools (D51)"
 					: `expected ${expected.join(", ")}, got ${actual.join(", ")}`,
 			},
 		];
@@ -374,12 +374,12 @@ export const runE2eHarness = async (
 					outcomes.push(...(await active.runCliContractChecks()));
 				}
 			} else {
-				// Always verify expected toolset and cross-provider MCP contracts on tools/list (D3, D51, VF-4, MC-8)
+				// Always verify expected toolset and cross-provider MCP contracts on tools/list (VF-4, MC-8, D51)
 				outcomes.push(
 					...(await checkToolsAndContracts(active, options.toolset)),
 				);
 
-				// Run HTTP transport/security guards on HTTP Form Factors (VF-4, D9, D33, I5)
+				// Run HTTP transport/security guards on HTTP Form Factors (VF-4, D6, D33, I5)
 				if (!options.adHoc && active.runHttpGuardChecks) {
 					outcomes.push(...(await active.runHttpGuardChecks()));
 				}

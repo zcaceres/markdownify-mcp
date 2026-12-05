@@ -20,7 +20,7 @@ import {
 	selectVerificationCases,
 } from "./verbs.js";
 
-describe("describeFormFactor (VF-1, D37, D44, D64)", () => {
+describe("describeFormFactor (VF-1, D37)", () => {
 	test("maps all seven Form Factors to their transport and Python profile", () => {
 		expect(describeFormFactor("node-stdio")).toEqual({
 			id: "node-stdio",
@@ -60,7 +60,7 @@ describe("describeFormFactor (VF-1, D37, D44, D64)", () => {
 	});
 });
 
-describe("parseE2eOptions (VF-1, D37, D43, D45)", () => {
+describe("parseE2eOptions (VF-1, D37)", () => {
 	test("defaults to node-stdio + compact toolset and parses --all, filters, toolset, and ad-hoc probes", () => {
 		expect(parseE2eOptions([])).toEqual(
 			ok({
@@ -196,7 +196,7 @@ describe("parseE2eOptions (VF-1, D37, D43, D45)", () => {
 	});
 });
 
-describe("parseVerificationCorpus & selectVerificationCases (VF-2, D3, D38, D44)", () => {
+describe("parseVerificationCorpus & selectVerificationCases (VF-2, D37, D38, D51)", () => {
 	const validRaw = {
 		version: 1,
 		cases: [
@@ -326,7 +326,7 @@ describe("parseVerificationCorpus & selectVerificationCases (VF-2, D3, D38, D44)
 	});
 });
 
-describe("classifyCaseOutcome & verificationReport (VF-5, VF-6, D22, D39, D41, D44)", () => {
+describe("classifyCaseOutcome & verificationReport (VF-5, VF-6, D22, D37, D39)", () => {
 	const docxCase: VerificationCase = {
 		id: "docx-binary",
 		category: "local-binary",
@@ -420,7 +420,7 @@ describe("classifyCaseOutcome & verificationReport (VF-5, VF-6, D22, D39, D41, D
 		expect(blockedOnExpectedError.detail).toContain("429");
 	});
 
-	test("supports explicit non-corpus contract and transport categories (D54)", () => {
+	test("supports explicit non-corpus contract and transport categories (D39)", () => {
 		const contractOutcome: CaseOutcome = {
 			formFactor: "node-stdio",
 			caseId: "mcp-contract-audit",

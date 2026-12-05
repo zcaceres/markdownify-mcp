@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end slim Docker container check: delegates to the DD harness (D34).
+# End-to-end slim Docker container check: delegates to the DD harness (D37).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

@@ -11,7 +11,7 @@ import {
 	validateConversionLimits,
 } from "./verbs.js";
 
-describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", () => {
+describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D6, D32, D51)", () => {
 	test("defaults to stdio on 127.0.0.1:3000 with compact toolset and allows CLI flags to override env vars", () => {
 		expect(parseServerConfiguration([], {})).toEqual(
 			ok({
@@ -62,7 +62,7 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", (
 			value: { toolset: "classic" },
 		});
 
-		// D53: enum env vars and CLI flags are trimmed & lowercased; blank env vars fall back to defaults
+		// D32: enum env vars and CLI flags are trimmed & lowercased; blank env vars fall back to defaults
 		expect(
 			parseServerConfiguration([], {
 				MCP_TRANSPORT: "  HTTP  ",
@@ -94,7 +94,7 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", (
 		});
 	});
 
-	test("rejects unknown CLI flags, positional args, and invalid values (D32, D51, D53)", () => {
+	test("rejects unknown CLI flags, positional args, and invalid values (D32, D51)", () => {
 		expect(parseServerConfiguration(["--transport="], {})).toEqual(
 			err('Unknown transport "". Supported values: stdio, http'),
 		);
@@ -139,7 +139,7 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D2, D23, D32, D51)", (
 		);
 	});
 
-	test("supports --http shorthand, space-separated --flag value forms, --help, --version, and fail-fast MD_* limits (D32, D56)", () => {
+	test("supports --http shorthand, space-separated --flag value forms, --help, --version, and fail-fast MD_* limits (D7, D32)", () => {
 		expect(
 			parseServerConfiguration(
 				[
@@ -273,7 +273,7 @@ describe("checkHttpRequest & Host/Origin helpers (SC-4, SC-5, SC-6, D33, I5)", (
 	});
 });
 
-describe("startupDiagnostics (SC-7, D9, D23, D24, D33, D35, D36)", () => {
+describe("startupDiagnostics (SC-7, D6, D33)", () => {
 	const mockExpand = (p: string) => p;
 
 	test("computes Startup Diagnostics for disabled file tools, unrestricted opt-in, empty MD_ALLOWED_PATHS, and non-loopback bind", () => {

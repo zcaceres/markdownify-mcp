@@ -23,7 +23,7 @@ bun run harness run scenarios/serve-and-configure-server
 
 ## By hand / Opt-in container verification
 
-### 1. Slim Docker container check (`D4, D11, D22, D34`)
+### 1. Slim Docker container check (D4, D22, D37)
 
 Requires a running local Docker daemon:
 
@@ -33,4 +33,4 @@ bun run harness docker
 bash scripts/docker-smoke-test.sh
 ```
 
-Expect `tools/list` to return the 4 default `compact` tools (`D51`), `convert-local-file` on `/data/test.pdf` to succeed (`Test PDF content`), `/etc/passwd` to be refused by `MD_ALLOWED_PATHS=/data` (`I2`), and `convert-local-file` on `/data/test.docx` (real binary OOXML fixture per `D42`) to fail with the `D22` slim-Docker `markitdown[all]` hint. [SC-9]
+Expect `tools/list` to return the 4 default `compact` tools (`D51`), `convert-local-file` on `/data/test.pdf` to succeed (`Test PDF content`), `/etc/passwd` to be refused by `MD_ALLOWED_PATHS=/data` (`I2`), and `convert-local-file` on `/data/test.docx` (real binary OOXML fixture per `D38`) to fail with the `D22` slim-Docker `markitdown[all]` hint. [SC-9]

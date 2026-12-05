@@ -23,7 +23,7 @@ bun run harness run scenarios/run-standalone-cli
 
 ## By hand / Built binary verification
 
-### 1. Real built binary smoke check (`D60`–`D64`)
+### 1. Real built binary smoke check (`D37`, `D58`)
 
 ```bash
 node dist/cli.js --version

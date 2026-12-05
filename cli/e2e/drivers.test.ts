@@ -16,7 +16,7 @@ import {
 	resolveAdHocFile,
 } from "./drivers.ts";
 
-describe("resolveAdHocFile (VF-11, D45, I2)", () => {
+describe("resolveAdHocFile (VF-11, D37, I2)", () => {
 	test("resolves cross-directory symlinks to their real target directory and basename", () => {
 		const root = mkdtempSync(join(tmpdir(), "markdownify-adhoc-test-"));
 		try {

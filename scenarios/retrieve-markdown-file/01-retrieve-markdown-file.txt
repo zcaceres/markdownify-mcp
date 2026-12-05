@@ -1,6 +1,6 @@
 # Slice 01: Retrieve Markdown File (RM-1..RM-7)
 
-# RM-1 (D3, D8, D18, D25): missing and bare relative file paths are refused without touching the filesystem
+# RM-1 (D8, D17, D51): missing and bare relative file paths are refused without touching the filesystem
 > retrieve
 error: File path is required for this tool
 
@@ -20,7 +20,7 @@ error: Required file is not a Markdown file.
 > retrieve /data/README
 error: Required file is not a Markdown file.
 
-# RM-5 (D8, D17, D25): missing file, directory named *.md, and unreadable file are refused before reading
+# RM-5 (D8, D17): missing file, directory named *.md, and unreadable file are refused before reading
 > retrieve /data/missing.md
 error: File does not exist: /data/missing.md
 
@@ -36,7 +36,7 @@ created unreadable file /data/locked.md
 > retrieve /data/locked.md
 error: File is not readable: /data/locked.md
 
-# RM-2, RM-6 (D3, D5, D8, D19, D26, D27): .md, .MD, .markdown, and ~/ paths return resolved path and verbatim UTF-8 text
+# RM-2, RM-6 (D8, D17, D26, D51): .md, .MD, .markdown, and ~/ paths return resolved path and verbatim UTF-8 text
 > filesystem put /data/README.MD # Uppercase\nLine 2
 created file /data/README.MD
 
@@ -52,7 +52,7 @@ created file /home/user/docs/guide.Markdown
 ok: get-markdown-file (path: /home/user/docs/guide.Markdown)
 | # Home Guide
 
-# RM-7 (D5, D27): empty and whitespace-only Markdown Files preserve exact contents verbatim
+# RM-7 (D26): empty and whitespace-only Markdown Files preserve exact contents verbatim
 > filesystem put /data/empty.md
 created file /data/empty.md
 
@@ -68,7 +68,7 @@ ok: get-markdown-file (path: /data/blank-line.md)
 | 
 | 
 
-# RM-4 (D6, D21, D23, D26, I2): Allowed Paths containment, escaping symlinks, in-bounds realpath, and .md -> .txt symlink refusal
+# RM-4 (D6, D26, I2): Allowed Paths containment, escaping symlinks, in-bounds realpath, and .md -> .txt symlink refusal
 > config set MD_ALLOWED_PATHS /data
 config MD_ALLOWED_PATHS = /data
 
@@ -104,14 +104,14 @@ ok: get-markdown-file (path: /data/README.MD)
 | # Uppercase
 | Line 2
 
-# RM-4 (D8, D24): explicitly set empty or delimiter-only MD_ALLOWED_PATHS fails closed
+# RM-4 (D6, D8): explicitly set empty or delimiter-only MD_ALLOWED_PATHS fails closed
 > config set MD_ALLOWED_PATHS :
 config MD_ALLOWED_PATHS = :
 
 > retrieve /data/README.MD
 error: MD_ALLOWED_PATHS is set but contains no valid directories. Specify at least one directory or unset MD_ALLOWED_PATHS.
 
-# RM-3 (D6, D8, D9, D23): HTTP mode fails closed when MD_ALLOWED_PATHS is unset unless opted out
+# RM-3 (D6, D8): HTTP mode fails closed when MD_ALLOWED_PATHS is unset unless opted out
 > reset
 the world is back to its fixtures
 

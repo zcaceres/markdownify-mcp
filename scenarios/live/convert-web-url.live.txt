@@ -11,7 +11,7 @@ expect error potentially dangerous
 > network fetch-count
 expect exact fetch count: 0
 
-# WU-3, WU-7, WU-10, WU-14 (D3, D5, I3, I4): live public webpage (Wikipedia) converts via fetch + temp file + real markitdown
+# WU-3, WU-7, WU-10, WU-14 (D51, I3, I4): live public webpage (Wikipedia) converts via fetch + temp file + real markitdown
 > convert webpage-to-markdown https://en.wikipedia.org/wiki/Markdown
 expect ok
 expect not-empty
@@ -20,7 +20,7 @@ expect contains Markdown
 > filesystem temp-count
 expect exact active temp dirs: 0
 
-# WU-8 (D10, D15): live hosted PDF converts via real markitdown and cleans up temp dir
+# WU-8 (D10): live hosted PDF converts via real markitdown and cleans up temp dir
 > convert webpage-to-markdown https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf
 expect ok
 expect contains Dummy PDF file
@@ -38,7 +38,7 @@ expect error HTTP 404 fetching
 > filesystem temp-count
 expect exact active temp dirs: 0
 
-# WU-6 (D7, D13): tightening MD_MAX_DOWNLOAD_BYTES rejects a real response that exceeds the cap
+# WU-6 (D7): tightening MD_MAX_DOWNLOAD_BYTES rejects a real response that exceeds the cap
 > config set MD_MAX_DOWNLOAD_BYTES 50
 expect exact config MD_MAX_DOWNLOAD_BYTES = 50
 

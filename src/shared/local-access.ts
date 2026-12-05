@@ -1,7 +1,7 @@
 import path from "node:path";
 import { err, ok, type Result } from "./types.js";
 
-/** Official CLI flag and env var name to opt out of HTTP fail-closed local file blocking (D9, D23). */
+/** Official CLI flag and env var name to opt out of HTTP fail-closed local file blocking (D6). */
 export const HTTP_UNRESTRICTED_CLI_FLAG = "--allow-unrestricted-paths";
 export const HTTP_UNRESTRICTED_ENV_VAR = "MCP_ALLOW_UNRESTRICTED_PATHS";
 
@@ -32,7 +32,7 @@ export type ResolveRealpath = (resolvedPath: string) => Promise<string>;
 
 export type StatFile = (resolvedPath: string) => Promise<FileStat>;
 
-/** Accepts POSIX absolute (/...), Windows drive (C:\ or C:/), Windows UNC (\\...), or ~ home paths (D18, D25). */
+/** Accepts POSIX absolute (/...), Windows drive (C:\ or C:/), Windows UNC (\\...), or ~ home paths (D17). */
 export const isAbsoluteOrHomePath = (value: string): boolean =>
 	value.startsWith("/") ||
 	value === "~" ||

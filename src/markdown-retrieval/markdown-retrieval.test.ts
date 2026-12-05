@@ -9,7 +9,7 @@ import {
 	validateMarkdownRetrievalRequest,
 } from "./verbs.js";
 
-describe("isMarkdownExtension & validateMarkdownRetrievalRequest (RM-1, RM-2, D8, D18, D25, D26)", () => {
+describe("isMarkdownExtension & validateMarkdownRetrievalRequest (RM-1, RM-2, D8, D17, D26)", () => {
 	test("accepts .md and .markdown case-insensitively and rejects other extensions", () => {
 		expect(isMarkdownExtension("/data/notes.md")).toBe(true);
 		expect(isMarkdownExtension("/data/README.MD")).toBe(true);
@@ -54,7 +54,7 @@ describe("isMarkdownExtension & validateMarkdownRetrievalRequest (RM-1, RM-2, D8
 	});
 });
 
-describe("markdownResult (RM-6, RM-7, D5, D27)", () => {
+describe("markdownResult (RM-6, RM-7, D26)", () => {
 	test("preserves exact UTF-8 text verbatim including empty and whitespace-only content", () => {
 		expect(markdownResult("/data/a.md", "# Title\n")).toEqual({
 			path: "/data/a.md",
@@ -71,7 +71,7 @@ describe("markdownResult (RM-6, RM-7, D5, D27)", () => {
 	});
 });
 
-describe("retrieveMarkdownFile (RM-3..RM-7, D6, D9, D17, D21, D23..D27, I2)", () => {
+describe("retrieveMarkdownFile (RM-3..RM-7, D6, D17, D26, I2)", () => {
 	const makePorts = (
 		overrides: Partial<MarkdownRetrievalPorts> = {},
 	): MarkdownRetrievalPorts => ({
@@ -97,7 +97,7 @@ describe("retrieveMarkdownFile (RM-3..RM-7, D6, D9, D17, D21, D23..D27, I2)", ()
 		);
 	});
 
-	test("returns realpath for an in-bounds symlink to a Markdown file (D27)", async () => {
+	test("returns realpath for an in-bounds symlink to a Markdown file (D26)", async () => {
 		const res = await retrieveMarkdownFile(
 			{ filePath: MarkdownFilePath("/data/alias.md") },
 			makePorts({
@@ -134,7 +134,7 @@ describe("retrieveMarkdownFile (RM-3..RM-7, D6, D9, D17, D21, D23..D27, I2)", ()
 		expect(readCalled).toBe(false);
 	});
 
-	test("enforces Allowed Paths and escaping symlinks before statFile (D21, I2)", async () => {
+	test("enforces Allowed Paths and escaping symlinks before statFile (I2)", async () => {
 		let statCalled = false;
 		const ports = makePorts({
 			resolveRealpath: async (p) =>
@@ -174,7 +174,7 @@ describe("retrieveMarkdownFile (RM-3..RM-7, D6, D9, D17, D21, D23..D27, I2)", ()
 		expect(statCalled).toBe(false);
 	});
 
-	test("refuses immediately when accessPolicy is disabled (RM-3, D9, D23)", async () => {
+	test("refuses immediately when accessPolicy is disabled (RM-3, D6)", async () => {
 		let statCalled = false;
 		const res = await retrieveMarkdownFile(
 			{ filePath: MarkdownFilePath("/data/notes.md") },
@@ -193,7 +193,7 @@ describe("retrieveMarkdownFile (RM-3..RM-7, D6, D9, D17, D21, D23..D27, I2)", ()
 		expect(statCalled).toBe(false);
 	});
 
-	test("rejects missing, directory, non-regular, and unreadable targets before reading (RM-5, D17, D25)", async () => {
+	test("rejects missing, directory, non-regular, and unreadable targets before reading (RM-5, D17)", async () => {
 		for (const [stat, expected] of [
 			[{ kind: "missing" as const }, "File does not exist: /data/a.md"],
 			[

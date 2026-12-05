@@ -1,6 +1,6 @@
-# Slice 01: Standalone CLI Commands and Output (CL-1..CL-7, D2, D56, D58, D60..D63)
+# Slice 01: Standalone CLI Commands and Output (CL-1..CL-7, D7, D58)
 
-# CL-1 (D60, D63): no args, --help (standalone or with subcommand), and --version exit 0 cleanly
+# CL-1 (D58): no args, --help (standalone or with subcommand), and --version exit 0 cleanly
 > cli
 exit: 0
 stdout: mcp-markdownify v2.0.0 (help)
@@ -17,7 +17,7 @@ stdout: mcp-markdownify v2.0.0 (help)
 exit: 0
 stdout: 2.0.0
 
-# CL-2 (D56, D60, D63): unknown subcommand, unknown/misplaced flags, missing/extra args, and invalid MD_* limits fail fast
+# CL-2 (D7, D58): unknown subcommand, unknown/misplaced flags, missing/extra args, and invalid MD_* limits fail fast
 > cli unknown https://example.com
 exit: 1
 stderr: Unknown command "unknown". Supported commands: web, file, repo, read
@@ -56,7 +56,7 @@ stderr: Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer
 > config clear MD_FETCH_TIMEOUT_MS
 config cleared MD_FETCH_TIMEOUT_MS
 
-# CL-4, CL-7 (D14, D60, D62, I1, I4): web converts public URLs (raw and --json), cleans up temp files, and blocks SSRF
+# CL-4, CL-7 (D14, D58, I1, I4): web converts public URLs (raw and --json), cleans up temp files, and blocks SSRF
 > network dns example.com 93.184.216.34
 dns example.com -> 93.184.216.34
 
@@ -82,7 +82,7 @@ active temp dirs: 0
 exit: 1
 stderr: Fetching http://127.0.0.1/secret is potentially dangerous, aborting.
 
-# CL-3, CL-5, CL-7 (D6, D21, D24, D26, D27, D61, D62, I2): relative paths resolve against /work and honor MD_ALLOWED_PATHS
+# CL-3, CL-5, CL-7 (D6, D26, D58, I2): relative paths resolve against /work and honor MD_ALLOWED_PATHS
 > filesystem put /work/report.pdf %PDF-1.7
 created file /work/report.pdf
 
@@ -135,7 +135,7 @@ stderr: MD_ALLOWED_PATHS is set but contains no valid directories. Specify at le
 > config clear MD_ALLOWED_PATHS
 config cleared MD_ALLOWED_PATHS
 
-# CL-6, CL-7 (D14, D28..D31, D60, D62, D63, I1, I3): repo supports shorthand, --branch, --compress, --json, and rejects credentials
+# CL-6, CL-7 (D7, D8, D14, D29, D30, D58, I1, I3): repo supports shorthand, --branch, --compress, --json, and rejects credentials
 > repomix stub # Repo Output
 repomix stubbed
 

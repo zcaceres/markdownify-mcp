@@ -11,7 +11,7 @@ import {
 	type StandaloneCliDeps,
 } from "./verbs.js";
 
-describe("parseCliInvocation (CL-1, CL-2, D60, D63)", () => {
+describe("parseCliInvocation (CL-1, CL-2, D58)", () => {
 	test("handles no-arg, --help, and --version", () => {
 		expect(parseCliInvocation([])).toEqual(ok({ kind: "help" }));
 		expect(parseCliInvocation(["--help"])).toEqual(ok({ kind: "help" }));
@@ -107,7 +107,7 @@ describe("parseCliInvocation (CL-1, CL-2, D60, D63)", () => {
 	});
 });
 
-describe("resolveCliPath & formatCliOutput (CL-3, CL-7, D61, D62)", () => {
+describe("resolveCliPath & formatCliOutput (CL-3, CL-7, D58)", () => {
 	test("resolves relative paths against cwd while preserving absolute and ~/ paths", () => {
 		expect(resolveCliPath("./report.pdf", "/work")).toBe("/work/report.pdf");
 		expect(resolveCliPath("../docs/a.md", "/work/sub")).toBe("/work/docs/a.md");
@@ -132,7 +132,7 @@ describe("resolveCliPath & formatCliOutput (CL-3, CL-7, D61, D62)", () => {
 	});
 });
 
-describe("runStandaloneCli (CL-1..CL-7, D56, D60..D63)", () => {
+describe("runStandaloneCli (CL-1..CL-7, D7, D58)", () => {
 	const makeDeps = (
 		overrides: Partial<StandaloneCliDeps> = {},
 	): StandaloneCliDeps => ({

@@ -1,6 +1,6 @@
 # Slice 01: E2E Verification Domain and Corpus (VF-1, VF-2, VF-5, VF-6)
 
-# VF-1 (D37, D43, D45, D51, D64): defaults select node-stdio + compact toolset, --all selects all 7 Form Factors, filters and ad-hoc probes parse cleanly
+# VF-1 (D37, D51): defaults select node-stdio + compact toolset, --all selects all 7 Form Factors, filters and ad-hoc probes parse cleanly
 > e2e parse
 form-factors: node-stdio
 categories: (all)
@@ -22,7 +22,7 @@ cases: (all)
 ad-hoc: convert-web-url url=https://example.com
 flags: toolset=compact json=false preview=false no-build=false reuse-venv=false
 
-# VF-1 (D45): unknown flags, unknown Form Factors/categories, conflicting --url + --file, and missing --tool fail fast
+# VF-1 (D37): unknown flags, unknown Form Factors/categories, conflicting --url + --file, and missing --tool fail fast
 > e2e parse --bogus
 error: Unknown e2e argument "--bogus". Supported flags: --form=, --all, --category=, --case=, --toolset=, --tool=, --url=, --file=, --branch=, --compress, --json, --preview, --no-build, --reuse-venv
 
@@ -38,7 +38,7 @@ error: Cannot specify both --url and --file for an ad-hoc probe
 > e2e parse --url=https://example.com
 error: Ad-hoc probe requires --tool=<name>
 
-# VF-2 (D3, D38, D44): Verification Corpus manifest validates structure, tools, and unique case ids
+# VF-2 (D37, D38, D51): Verification Corpus manifest validates structure, tools, and unique case ids
 > e2e validate-corpus {"version":1,"cases":[{"id":"wiki-md","category":"static-web","tool":"webpage-to-markdown","args":{"url":"https://en.wikipedia.org/wiki/Markdown"},"expectByProfile":{"full":{"kind":"ok","contains":["Markdown"]},"slim-pdf":{"kind":"ok","contains":["Markdown"]}}}]}
 ok: corpus v1 (1 cases)
 
@@ -48,7 +48,7 @@ error: Invalid Verification Corpus: cases.0.tool: Unknown tool "not-a-tool"
 > e2e validate-corpus {"version":1,"cases":[{"id":"dup","category":"static-web","tool":"webpage-to-markdown","args":{"url":"https://a.example"},"expectByProfile":{"full":{"kind":"ok"},"slim-pdf":{"kind":"ok"}}},{"id":"dup","category":"static-web","tool":"webpage-to-markdown","args":{"url":"https://b.example"},"expectByProfile":{"full":{"kind":"ok"},"slim-pdf":{"kind":"ok"}}}]}
 error: Duplicate Verification Case id "dup"
 
-# VF-5, VF-6 (D4, D22, D39, D41, D44): profile-aware PASS/FAIL/BLOCKED classification and 0/1/2 exit codes
+# VF-5, VF-6 (D4, D22, D37, D39): profile-aware PASS/FAIL/BLOCKED classification and 0/1/2 exit codes
 > reset
 the world is back to its fixtures
 
@@ -63,7 +63,7 @@ total: 2 · pass: 2 · fail: 0 · blocked: 0 · exit-code: 0
   PASS [node-stdio] docx-binary: matched expected full profile output
   PASS [docker-stdio] docx-binary: matched expected slim-pdf profile error
 
-# VF-5, VF-6 (D39, D41): upstream bot-wall classifies as BLOCKED and yields exit code 2 when fail === 0
+# VF-5, VF-6 (D39): upstream bot-wall classifies as BLOCKED and yields exit code 2 when fail === 0
 > e2e classify local-http youtube-watch error Error: HTTP 429 Too Many Requests - Sign in to confirm you're not a bot
 BLOCKED (local-http/youtube-watch): matched upstream blocked pattern "not a bot"
 
@@ -73,7 +73,7 @@ total: 3 · pass: 2 · fail: 0 · blocked: 1 · exit-code: 2
   PASS [docker-stdio] docx-binary: matched expected slim-pdf profile error
   BLOCKED [local-http] youtube-watch: matched upstream blocked pattern "not a bot"
 
-# VF-5, VF-6 (D39, D41): unexpected error or timeout classifies as FAIL and yields exit code 1 (overrides BLOCKED)
+# VF-5, VF-6 (D39): unexpected error or timeout classifies as FAIL and yields exit code 1 (overrides BLOCKED)
 > e2e classify docker-http static-html timeout
 FAIL (docker-http/static-html): Case timed out
 

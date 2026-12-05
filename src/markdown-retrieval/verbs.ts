@@ -49,7 +49,7 @@ export const retrieveMarkdownFile = async (
 	const delimiter = options.pathDelimiter ?? path.delimiter;
 	const expandedPath = path.resolve(ports.expandHome(request.filePath));
 
-	// Enforce HTTP fail-closed policy and Allowed Paths containment before existence checks (D9, D21, I2).
+	// Enforce HTTP fail-closed policy and Allowed Paths containment before existence checks (D6, I2).
 	const access = await checkFileAccess(
 		request.filePath,
 		expandedPath,

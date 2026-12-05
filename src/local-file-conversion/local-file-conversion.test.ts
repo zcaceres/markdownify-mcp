@@ -13,7 +13,7 @@ import {
 	validateReadableFile,
 } from "./verbs.js";
 
-describe("validateLocalFileRequest (LF-1, LF-2, D3, D8, D18)", () => {
+describe("validateLocalFileRequest (LF-1, LF-2, D8, D17, D51)", () => {
 	test("accepts all six local file tools with POSIX, Windows, or tilde paths", () => {
 		for (const tool of LOCAL_FILE_TOOLS) {
 			expect(validateLocalFileRequest(tool, "/data/report.pdf")).toEqual(
@@ -113,7 +113,7 @@ describe("formatMarkitdownError (LF-9, D4, D22)", () => {
 	});
 });
 
-describe("markdownResult (LF-7, LF-11, D5, D16)", () => {
+describe("markdownResult (LF-7, LF-11, D16)", () => {
 	test("normalizes whitespace-only stdout to empty string", () => {
 		expect(markdownResult("# Doc")).toEqual({ text: "# Doc" });
 		expect(markdownResult(" \n\t ")).toEqual({ text: "" });
@@ -159,7 +159,7 @@ describe("convertLocalFile (LF-5..LF-9, LF-11)", () => {
 		expect(ctx.markitdownInputs).toEqual([]);
 	});
 
-	test("preserves HTML-prefixed text on local files (D20) and normalizes empty output (D16)", async () => {
+	test("preserves HTML-prefixed text on local files and normalizes empty output (D16)", async () => {
 		const htmlCtx = makePorts({
 			convertWithMarkitdown: async () =>
 				ok("<!DOCTYPE html><html><body>Guide</body></html>"),
@@ -188,7 +188,7 @@ describe("convertLocalFile (LF-5..LF-9, LF-11)", () => {
 		).toEqual(ok({ text: "" }));
 	});
 
-	test("checks Allowed Paths BEFORE statFile and rejects symlinks escaping Allowed Paths (LF-4, D21, I2)", async () => {
+	test("checks Allowed Paths BEFORE statFile and rejects symlinks escaping Allowed Paths (LF-4, I2)", async () => {
 		let statCalled = false;
 		const ctx = makePorts({
 			resolveRealpath: async (p) =>
@@ -249,7 +249,7 @@ describe("convertLocalFile (LF-5..LF-9, LF-11)", () => {
 		expect(inBoundsLink).toEqual(ok({ text: "# Converted" }));
 	});
 
-	test("refuses immediately when accessPolicy is disabled in HTTP mode (LF-3, D9, D23)", async () => {
+	test("refuses immediately when accessPolicy is disabled in HTTP mode (LF-3, D6)", async () => {
 		let statCalled = false;
 		const ctx = makePorts({
 			statFile: async () => {
@@ -271,11 +271,11 @@ describe("convertLocalFile (LF-5..LF-9, LF-11)", () => {
 	});
 });
 
-describe("resolveFileAccessPolicy & checkFileAccess (LF-3, LF-4, D6, D9, D23, D24)", () => {
+describe("resolveFileAccessPolicy & checkFileAccess (LF-3, LF-4, D6)", () => {
 	const mockExpand = (p: string) =>
 		p.startsWith("~/") ? `/home/user/${p.slice(2)}` : p;
 
-	test("defaults to unrestricted in stdio and disabled in http unless configured or opted out (D6, D9, D23)", () => {
+	test("defaults to unrestricted in stdio and disabled in http unless configured or opted out (D6)", () => {
 		expect(resolveFileAccessPolicy({}, mockExpand, { delimiter: ":" })).toEqual(
 			ok({ kind: "unrestricted" }),
 		);
@@ -309,7 +309,7 @@ describe("resolveFileAccessPolicy & checkFileAccess (LF-3, LF-4, D6, D9, D23, D2
 				directories: ["/data", "/home/user/docs"],
 			}),
 		);
-		// D23: MD_SHARE_DIR is removed and ignored
+		// D6: MD_SHARE_DIR is removed and ignored
 		expect(
 			resolveFileAccessPolicy({ MD_SHARE_DIR: "/legacy" }, mockExpand, {
 				delimiter: ":",
@@ -324,7 +324,7 @@ describe("resolveFileAccessPolicy & checkFileAccess (LF-3, LF-4, D6, D9, D23, D2
 		).toEqual(ok({ kind: "disabled" }));
 	});
 
-	test("fails closed when MD_ALLOWED_PATHS is explicitly set but empty or delimiter-only (D24)", () => {
+	test("fails closed when MD_ALLOWED_PATHS is explicitly set but empty or delimiter-only (D6)", () => {
 		for (const raw of ["", "   ", ":", " : : "]) {
 			expect(
 				resolveFileAccessPolicy({ MD_ALLOWED_PATHS: raw }, mockExpand, {
@@ -365,7 +365,7 @@ describe("resolveFileAccessPolicy & checkFileAccess (LF-3, LF-4, D6, D9, D23, D2
 	});
 });
 
-describe("parseLocalFileLimits & timeout enforcement (LF-10, D7, D13)", () => {
+describe("parseLocalFileLimits & timeout enforcement (LF-10, D7)", () => {
 	test("defaults to 60_000ms and parses positive integer overrides", () => {
 		expect(parseLocalFileLimits({})).toEqual(
 			ok({ markitdownTimeoutMs: 60_000 }),

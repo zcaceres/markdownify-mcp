@@ -97,7 +97,7 @@ export const runDockerChecks = async (
 			: `expected ${expectedNames.join(", ")}, got ${actualNames.join(", ")}`,
 	});
 
-	// 2. convert-local-file converts /data/test.pdf (D4, D11, D34, D51)
+	// 2. convert-local-file converts /data/test.pdf (D4, D37, D51)
 	const pdfRes = await client.callTool({
 		name: "convert-local-file",
 		arguments: { filepath: "/data/test.pdf" },
@@ -105,14 +105,14 @@ export const runDockerChecks = async (
 	const pdfText = extractText(pdfRes);
 	const pdfOk = pdfRes.isError !== true && pdfText.includes("Test PDF content");
 	results.push({
-		name: "convert-local-file converts /data/test.pdf (D4, D11, D34)",
+		name: "convert-local-file converts /data/test.pdf (D4, D37)",
 		ok: pdfOk,
 		detail: pdfOk
 			? "matched 'Test PDF content'"
 			: `isError=${String(pdfRes.isError)} text=${JSON.stringify(pdfText)}`,
 	});
 
-	// 3. MD_ALLOWED_PATHS=/data blocks /etc/passwd (I2, D34)
+	// 3. MD_ALLOWED_PATHS=/data blocks /etc/passwd (D37, I2)
 	const blockedRes = await client.callTool({
 		name: "convert-local-file",
 		arguments: { filepath: "/etc/passwd" },
@@ -122,14 +122,14 @@ export const runDockerChecks = async (
 		blockedRes.isError === true &&
 		blockedText.includes("outside the allowed directories");
 	results.push({
-		name: "MD_ALLOWED_PATHS=/data blocks /etc/passwd (I2, D34)",
+		name: "MD_ALLOWED_PATHS=/data blocks /etc/passwd (D37, I2)",
 		ok: blockedOk,
 		detail: blockedOk
 			? blockedText
 			: `isError=${String(blockedRes.isError)} text=${JSON.stringify(blockedText)}`,
 	});
 
-	// 4. [all]-only format surfaces D22 slim-Docker hint on real binary test.docx (D4, D22, D34, D42)
+	// 4. [all]-only format surfaces D22 slim-Docker hint on real binary test.docx (D4, D22, D37, D38)
 	const slimRes = await client.callTool({
 		name: "convert-local-file",
 		arguments: { filepath: "/data/test.docx" },
@@ -140,7 +140,7 @@ export const runDockerChecks = async (
 		slimText.includes("markitdown[all]") &&
 		slimText.includes(SLIM_DOCKER_HINT_SUBSTRING);
 	results.push({
-		name: "convert-local-file surfaces D22 slim-Docker markitdown[all] hint on test.docx (D4, D22, D34)",
+		name: "convert-local-file surfaces D22 slim-Docker markitdown[all] hint on test.docx (D4, D22, D37)",
 		ok: slimOk,
 		detail: slimOk
 			? "matched D22 slim-Docker hint"

@@ -41,7 +41,7 @@ const TARGET_LABEL: Readonly<Record<CliSubcommand, string>> = {
 const isCliSubcommand = (value: string): value is CliSubcommand =>
 	(CLI_SUBCOMMANDS as readonly string[]).includes(value);
 
-/** Parse standalone CLI arguments strictly per subcommand (D60, D63). */
+/** Parse standalone CLI arguments strictly per subcommand (D58). */
 export const parseCliInvocation = (
 	argv: readonly string[],
 ): Result<CliInvocation, string> => {
@@ -144,7 +144,7 @@ export const parseCliInvocation = (
 	}
 };
 
-/** Resolve relative local paths against cwd while preserving absolute and ~/ paths (D61). */
+/** Resolve relative local paths against cwd while preserving absolute and ~/ paths (D58). */
 export const resolveCliPath = (rawPath: string, cwd: string): string => {
 	const trimmed = rawPath.trim();
 	if (trimmed === "") {
@@ -162,7 +162,7 @@ const fail = (message: string): CliExecutionResult => ({
 	stderr: `${message.replace(/\r?\n/g, " ").trim()}\n`,
 });
 
-/** Execute a standalone CLI invocation end to end over injected domain ports (D56, D60..D63). */
+/** Execute a standalone CLI invocation end to end over injected domain ports (D7, D58). */
 export const runStandaloneCli = async (
 	argv: readonly string[],
 	deps: StandaloneCliDeps,

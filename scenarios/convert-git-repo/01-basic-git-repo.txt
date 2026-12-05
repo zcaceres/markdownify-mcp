@@ -1,6 +1,6 @@
 # Slice 01: Basic Git Repository Conversion (GR-1, GR-2, GR-3, GR-5, GR-6, GR-8)
 
-# GR-1, GR-2 (D3, D8, D29, I1, I3): missing url, disallowed schemes, scp-SSH, embedded credentials, and injection are refused
+# GR-1, GR-2 (D8, D29, D51, I1, I3): missing url, disallowed schemes, scp-SSH, embedded credentials, and injection are refused
 > convert git-repo-to-markdown
 error: Repository URL is required
 
@@ -29,7 +29,7 @@ error: Invalid branch name "main..other". Branch names must not start with "-" o
 > repomix last-args
 last args: (none)
 
-# GR-5 (D3, D5, I3): shorthand and full URL convert via repomix with explicit argument arrays (and optional branch/compress)
+# GR-5 (D51, I3): shorthand and full URL convert via repomix with explicit argument arrays (and optional branch/compress)
 > repomix stub # Repo Summary
 repomix stubbed
 
@@ -47,7 +47,7 @@ ok: git-repo-to-markdown (path: none)
 > repomix last-args
 last args: --remote https://github.com/octocat/Hello-World --style markdown --stdout --quiet --remote-branch main --compress
 
-# GR-8 (D6, D9): git-repo-to-markdown remains available in HTTP mode even when MD_ALLOWED_PATHS is unset
+# GR-8 (D6): git-repo-to-markdown remains available in HTTP mode even when MD_ALLOWED_PATHS is unset
 > config set MCP_TRANSPORT http
 config MCP_TRANSPORT = http
 
@@ -55,7 +55,7 @@ config MCP_TRANSPORT = http
 ok: git-repo-to-markdown (path: none)
 | # Repo Summary
 
-# GR-6 (D8, D30, D31): empty/whitespace stdout, non-zero exit, and missing repomix binary return clean errors
+# GR-6 (D8, D30): empty/whitespace stdout, non-zero exit, and missing repomix binary return clean errors
 > repomix empty
 repomix set to empty output
 

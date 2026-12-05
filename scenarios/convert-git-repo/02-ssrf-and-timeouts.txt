@@ -33,7 +33,7 @@ repomix stubbed
 ok: git-repo-to-markdown (path: none)
 | # Public Repo
 
-# GR-7 (D7, D8, D28, D31): default 120s repomix timeout aborts slow conversions and advances the clock
+# GR-7 (D7, D8): default 120s repomix timeout aborts slow conversions and advances the clock
 > reset
 the world is back to its fixtures
 
@@ -49,7 +49,7 @@ error: Conversion timed out after 120000ms
 > clock
 2026-01-05T09:02:00.000Z
 
-# GR-7 (D7, D28): MD_REPOMIX_TIMEOUT_MS overrides the default timeout (slow fails, within-budget succeeds)
+# GR-7 (D7): MD_REPOMIX_TIMEOUT_MS overrides the default timeout (slow fails, within-budget succeeds)
 > config set MD_REPOMIX_TIMEOUT_MS 5000
 config MD_REPOMIX_TIMEOUT_MS = 5000
 
@@ -69,7 +69,7 @@ ok: git-repo-to-markdown (path: none)
 > clock
 2026-01-05T09:02:09.000Z
 
-# GR-7 (D8, D28): invalid MD_REPOMIX_TIMEOUT_MS values are refused cleanly before invoking repomix
+# GR-7 (D7, D8): invalid MD_REPOMIX_TIMEOUT_MS values are refused cleanly before invoking repomix
 > reset
 the world is back to its fixtures
 

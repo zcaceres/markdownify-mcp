@@ -14,7 +14,7 @@ import {
 	validateWebUrl,
 } from "./verbs.js";
 
-describe("validateWebRequest (WU-1, D3, D8)", () => {
+describe("validateWebRequest (WU-1, D8, D51)", () => {
 	test("accepts all three web tools with a valid URL", () => {
 		for (const tool of [
 			"webpage-to-markdown",
@@ -69,7 +69,7 @@ describe("checkHttpStatus (WU-4, D12)", () => {
 	});
 });
 
-describe("markdownResult (WU-11, WU-14, D5, D16)", () => {
+describe("markdownResult (WU-11, WU-14, D16)", () => {
 	test("returns derived MarkdownResult with text only and normalizes whitespace-only output", () => {
 		expect(markdownResult("# Hello")).toEqual({ text: "# Hello" });
 		expect(markdownResult("   \n\t  ")).toEqual({ text: "" });
@@ -263,7 +263,7 @@ describe("convertWebUrl (WU-3, WU-4, WU-7, WU-10, WU-11, WU-14)", () => {
 		expect(ctx.stagedCount).toBe(0);
 	});
 
-	test("allows exactly maxRedirects hops and rejects the next redirect (WU-5, D13)", async () => {
+	test("allows exactly maxRedirects hops and rejects the next redirect (WU-5, D7)", async () => {
 		const fetchedUrls: string[] = [];
 		const ctx = makePorts({
 			fetchWebUrl: async (url) => {
@@ -411,7 +411,7 @@ describe("validateWebUrl (WU-2, D14, I1)", () => {
 	});
 });
 
-describe("inferTempExtension (WU-8, D10, D15)", () => {
+describe("inferTempExtension (WU-8, D10)", () => {
 	test("prefers known Content-Type over extensionless or mismatched pathname", () => {
 		expect(
 			inferTempExtension(
@@ -499,7 +499,7 @@ describe("shouldPassUrlDirectly (WU-9, D10, D14)", () => {
 	});
 });
 
-describe("checkConvertedOutput (WU-12, D3, D8)", () => {
+describe("checkConvertedOutput (WU-12, D8, D51)", () => {
 	test("rejects unconverted raw HTML regardless of case or leading whitespace", () => {
 		for (const raw of [
 			"<!DOCTYPE html><html></html>",
@@ -625,8 +625,8 @@ describe("convertWebUrl Slice 03 routing & output validation (WU-8, WU-9, WU-12)
 	});
 });
 
-describe("parseWebLimits (WU-6, WU-13, D13)", () => {
-	test("returns D13 defaults when env vars are unset", () => {
+describe("parseWebLimits (WU-6, WU-13, D7)", () => {
+	test("returns D7 defaults when env vars are unset", () => {
 		expect(parseWebLimits({})).toEqual(
 			ok({
 				fetchTimeoutMs: 30_000,
@@ -668,7 +668,7 @@ describe("parseWebLimits (WU-6, WU-13, D13)", () => {
 	});
 });
 
-describe("convertWebUrl Slice 04 timeouts and size limits (WU-6, WU-13, D7, D13, I4)", () => {
+describe("convertWebUrl Slice 04 timeouts and size limits (WU-6, WU-13, D7, I4)", () => {
 	test("returns timeout error when fetch times out without staging", async () => {
 		let staged = false;
 		const result = await convertWebUrl(

@@ -39,7 +39,7 @@ export const mapToolToToolset = (
 	}
 };
 
-/** Pure lookup describing a Form Factor's transport and Python dependency profile (D37, D44). */
+/** Pure lookup describing a Form Factor's transport and Python dependency profile (D37). */
 export const describeFormFactor = (
 	formFactor: FormFactor,
 ): FormFactorDescriptor => {
@@ -63,7 +63,7 @@ export const describeFormFactor = (
 	}
 };
 
-/** Derived Verification Report (D39, D41, D46): counts and three-state exit code 0 / 1 / 2. */
+/** Derived Verification Report (D39): counts and three-state exit code 0 / 1 / 2. */
 export const verificationReport = (
 	outcomes: readonly CaseOutcome[],
 ): VerificationReport => {
@@ -89,7 +89,7 @@ export const verificationReport = (
 	};
 };
 
-/** Pure renderer for human-readable or JSON Verification Report output (D39, D45, D46). */
+/** Pure renderer for human-readable or JSON Verification Report output (D37, D39). */
 export const formatVerificationReport = (
 	report: VerificationReport,
 	json: boolean,

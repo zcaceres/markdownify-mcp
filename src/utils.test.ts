@@ -26,7 +26,7 @@ describe("expandHome", () => {
 		expect(result).toBe(path.join(os.homedir(), "documents"));
 	});
 
-	test("expands ~\\path to home directory (D18, D25)", () => {
+	test("expands ~\\path to home directory (D17)", () => {
 		const result = expandHome("~\\documents");
 		expect(result).toBe(path.join(os.homedir(), "documents"));
 	});
@@ -587,12 +587,12 @@ describe("getAllowedPaths / assertPathAllowed", () => {
 		expect(allowed).toEqual(["/tmp/a", "/tmp/b"].map((p) => path.resolve(p)));
 	});
 
-	test("ignores removed MD_SHARE_DIR env var (D23)", () => {
+	test("ignores removed MD_SHARE_DIR env var (D6)", () => {
 		process.env.MD_SHARE_DIR = "/tmp/legacy";
 		expect(getAllowedPaths()).toBeNull();
 	});
 
-	test("throws when MD_ALLOWED_PATHS is explicitly set to empty or delimiter-only value (D24)", () => {
+	test("throws when MD_ALLOWED_PATHS is explicitly set to empty or delimiter-only value (D6)", () => {
 		process.env.MD_ALLOWED_PATHS = "";
 		expect(() => getAllowedPaths()).toThrow(
 			"MD_ALLOWED_PATHS is set but contains no valid directories",
@@ -674,7 +674,7 @@ describe("getAllowedPaths / assertPathAllowed", () => {
 		}
 	});
 
-	test("assertPathAllowed rejects dangling symlink inside allowed dir pointing outside (D21, I2)", () => {
+	test("assertPathAllowed rejects dangling symlink inside allowed dir pointing outside (I2)", () => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdfy-dangling-"));
 		try {
 			const allowed = path.join(tmp, "allowed");

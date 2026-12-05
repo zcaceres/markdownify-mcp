@@ -1,13 +1,13 @@
 # Slice 01: Basic Webpage Conversion (Convert Web URL tracer bullet)
 
-# WU-1 (D3, D8): missing and malformed URL inputs are refused as structured errors
+# WU-1 (D8, D51): missing and malformed URL inputs are refused as structured errors
 > convert webpage-to-markdown
 error: URL is required for this tool
 
 > convert webpage-to-markdown not-a-url
 error: Invalid URL "not-a-url"
 
-# WU-3, WU-7, WU-10, WU-14 (D3, D5, I3, I4): fetch HTTP 200 HTML, stage temp file, convert, clean up, return text with no path
+# WU-3, WU-7, WU-10, WU-14 (D51, I3, I4): fetch HTTP 200 HTML, stage temp file, convert, clean up, return text with no path
 > network stub https://example.com/article 200 <h1>Example Domain</h1>
 stubbed https://example.com/article -> 200
 
@@ -21,7 +21,7 @@ ok: webpage-to-markdown (path: none)
 > filesystem temp-count
 active temp dirs: 0
 
-# WU-14 (D3, D5): youtube-to-markdown and bing-search-to-markdown also return text with no path
+# WU-14 (D51): youtube-to-markdown and bing-search-to-markdown also return text with no path
 > network stub https://example.com/video-page 200 <h1>Video</h1>
 stubbed https://example.com/video-page -> 200
 

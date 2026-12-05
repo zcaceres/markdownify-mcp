@@ -6,7 +6,7 @@ the MCP server and DD CLI harness ([plan](plan.md)).
 
 Rules that hold whichever journey is involved, and the decisions (D#), questions (U#) and invariants (I#) cited here,
 are in [`REQUIREMENTS.md`](../../../REQUIREMENTS.md). These criteria say what the **MCP Client** can do and see; they
-cite rules rather than restate them. Each slice's [spec](specs/) names the criteria it covers.
+cite rules rather than restate them.
 
 Each criterion is one or more Gherkin scenarios tagged with its id (`@WU-1`) and the decisions, questions and
 invariants it cites. Scenarios that share an id make up one criterion. A criterion that cites an open question (U#)
@@ -23,7 +23,7 @@ holds only for the prototype's stand-in until that question is decided.
 ## 1. Validate request & Web URL
 
 ```gherkin
-@WU-1 @D3 @D8
+@WU-1 @D8 @D51
 Scenario: Missing or invalid URL argument is refused as a tool error
   Given an MCP Client calls "webpage-to-markdown" with a missing or malformed Web URL
   When the server validates the request
@@ -57,7 +57,7 @@ Scenario: Outbound HTTP(S) connections pin to the DNS-validated IP address
 ## 2. Fetch & follow redirects
 
 ```gherkin
-@WU-3 @D3 @D5
+@WU-3 @D51
 Scenario: Public HTML webpage returning HTTP 200 is fetched
   Given a public Web URL returns HTTP 200 with an HTML body
   When the MCP Client converts the Web URL
@@ -69,7 +69,7 @@ Scenario: Non-2xx HTTP response fails conversion with its status code
   When the MCP Client converts the Web URL
   Then conversion fails with a structured error reporting the HTTP status code (D8, D12)
 
-@WU-5 @D13 @D14 @I1
+@WU-5 @D7 @D14 @I1
 Scenario: Valid public redirects are followed and resolved
   Given a public Web URL responds with 3xx redirects (including relative Location headers) to another public URL
   When the MCP Client converts the Web URL
@@ -81,33 +81,33 @@ Scenario: Redirect to a private or disallowed target is refused
   When the MCP Client converts the Web URL
   Then the server aborts before fetching the disallowed hop (D14, I1)
 
-@WU-5 @D13
+@WU-5 @D7
 Scenario: Redirect chain exceeding the redirect limit is refused
-  Given a public Web URL redirects more times than allowed by D13
+  Given a public Web URL redirects more times than allowed by D7
   When the MCP Client converts the Web URL
-  Then conversion fails with a too-many-redirects error (D13)
+  Then conversion fails with a too-many-redirects error (D7)
 
-@WU-6 @D7 @D13
+@WU-6 @D7
 Scenario: Fetch exceeding the timeout or download size limit is aborted
-  Given a public Web URL stalls beyond the fetch timeout or streams more bytes than the download cap (D13)
+  Given a public Web URL stalls beyond the fetch timeout or streams more bytes than the download cap (D7)
   When the MCP Client converts the Web URL
-  Then the server aborts the fetch and returns a structured timeout or size-limit error (D7, D13)
+  Then the server aborts the fetch and returns a structured timeout or size-limit error (D7)
 ```
 
 ## 3. Route & stage input
 
 ```gherkin
-@WU-7 @D5 @I4
+@WU-7 @I4
 Scenario: Downloaded Web URL bytes are staged in a private random Temporary File
   Given a non-allowlisted Web URL returns HTTP 200
   When the server prepares input for conversion
   Then it writes the downloaded bytes into a Temporary File inside a private random temp directory (I4)
 
-@WU-8 @D10 @D15
+@WU-8 @D10
 Scenario: Temporary File extension is inferred from Content-Type, pathname, or .html fallback
   Given a downloaded Web URL has a known Content-Type, a recognized pathname extension, or neither
   When the server stages the Temporary File
-  Then it chooses the extension according to D10 and D15
+  Then it chooses the extension according to D10
 
 @WU-9 @D10 @D14
 Scenario: Canonical YouTube and Bing URLs route directly to markitdown
@@ -119,7 +119,7 @@ Scenario: Canonical YouTube and Bing URLs route directly to markitdown
 ## 4. Convert via `markitdown`
 
 ```gherkin
-@WU-10 @D3 @D5 @I3 @I4
+@WU-10 @D51 @I3 @I4
 Scenario: Successful markitdown conversion cleans up the Temporary File
   Given a staged Temporary File is passed to markitdown via execFile (I3)
   When markitdown exits 0 with Markdown text
@@ -137,25 +137,25 @@ Scenario: Converter failure or missing binary returns a structured error and cle
   When the MCP Client converts a Web URL
   Then the server deletes any Temporary File and returns a structured MCP tool error (D8, I4)
 
-@WU-12 @D3 @D8 @I4
+@WU-12 @D8 @D51 @I4
 Scenario: Unconverted raw HTML output fails conversion and cleans up
   Given markitdown returns raw HTML starting with DOCTYPE or html
   When conversion completes
   Then the server deletes any Temporary File and returns a structured unconverted-HTML error (D8, I4)
 
-@WU-13 @D7 @D13 @I4
+@WU-13 @D7 @I4
 Scenario: Converter exceeding the timeout is aborted and cleans up
-  Given markitdown runs longer than the conversion timeout (D13)
+  Given markitdown runs longer than the conversion timeout (D7)
   When the MCP Client converts a Web URL
-  Then the server aborts the conversion, deletes any Temporary File, and returns a structured timeout error (D7, D13, I4)
+  Then the server aborts the conversion, deletes any Temporary File, and returns a structured timeout error (D7, I4)
 ```
 
 ## 5. Return Markdown Result
 
 ```gherkin
-@WU-14 @D3 @D5 @D8
+@WU-14 @D8 @D51
 Scenario: All three web tools return Markdown Result text without a file path
   Given an MCP Client calls "webpage-to-markdown", "youtube-to-markdown", or "bing-search-to-markdown" with a valid Web URL
   When conversion succeeds
-  Then the server returns the derived Markdown Result text with no output path (D3, D5)
+  Then the server returns the derived Markdown Result text with no output path (D51)
 ```

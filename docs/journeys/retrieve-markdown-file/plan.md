@@ -3,28 +3,20 @@
 How the journey is built, slice by slice. What it must do is in its [acceptance criteria](acceptance-criteria.md);
 decisions (D#) and questions (U#) are in [`REQUIREMENTS.md`](../../../REQUIREMENTS.md).
 
-## Sources
-
-The designs and existing code behind this journey, from its design session (2026-11-26).
-
-- [REQUIREMENTS.md](../../../REQUIREMENTS.md): system decisions D1–D27, invariants I1–I5.
-- [src/tools.ts](../../../src/tools.ts), [src/server.ts](../../../src/server.ts), [src/Markdownify.ts](../../../src/Markdownify.ts), [src/utils.ts](../../../src/utils.ts): existing `get-markdown-file` tool, `Markdownify.get`, and `isMarkdownFile`.
-- [src/local-file-conversion/](../../../src/local-file-conversion/) & [src/integrations/filesystem/](../../../src/integrations/filesystem/): existing `FileAccessPolicy`, `FileStat`, `resolveRealpath`, and `statFile` adapters.
-
 ## Shape
 
 An **MCP Client** calls `get-markdown-file` with `{ filepath }`. The server validates that `filepath` is a non-empty
-absolute or `~`-prefixed string ending in `.md` or `.markdown` (case-insensitively, **D8, D18, D25, D26**), enforces
-`FileAccessPolicy` (`D9, D23, D24`) and `Allowed Paths` containment via `realpath` **before** checking existence
-(**D6, D21, I2**), verifies that the `realpath`-resolved target also ends in `.md`/`.markdown` (**D26**), verifies the
-target exists, is a regular file, and is readable (**D17, D25**), reads its UTF-8 text verbatim with no separate byte
-cap (**D19, D27**), and returns a derived **Markdown Result** (`path` = resolved `realpath`, verbatim `text`, **D5,
-D27**) or a structured MCP tool error (`isError: true`, **D8**).
+absolute or `~`-prefixed string ending in `.md` or `.markdown` (case-insensitively, **D8, D17, D26**), enforces
+`FileAccessPolicy` (**D6**) and `Allowed Paths` containment via `realpath` **before** checking existence (**D6, I2**),
+verifies that the `realpath`-resolved target also ends in `.md`/`.markdown` (**D26**), verifies the target exists, is a
+regular file, and is readable (**D17**), reads its UTF-8 text verbatim with no separate byte cap (**D17, D26**), and
+returns a derived **Markdown Result** (`path` = resolved `realpath`, verbatim `text`, **D26**) or a structured MCP tool
+error (`isError: true`, **D8**).
 
 ## Contexts, verbs and queries
 
 Where this journey lives in the code. Shared pure local file-access primitives (`FileAccessPolicy`, `FileStat`,
-`isAbsoluteOrHomePath`, `resolveFileAccessPolicy`, `checkFileAccess`, `validateReadableFile`) move to
+`isAbsoluteOrHomePath`, `resolveFileAccessPolicy`, `checkFileAccess`, `validateReadableFile`) live in
 `src/shared/local-access.ts` (re-exported by `src/local-file-conversion/` so bounded contexts never import each other).
 
 | Context                   | Nouns                                                            | Verbs                                                                             | Queries          | Harness commands      |
@@ -44,14 +36,14 @@ commands make it do what the journey needs.
 ## Slices
 
 Each slice is one capability, wired through every part of the system (harness commands, verbs, ports, mocks) with a
-scenario that runs it. Each has a [spec](specs/) and a scenario in `scenarios/retrieve-markdown-file/`.
+scenario in `scenarios/retrieve-markdown-file/` and verification steps in the [runbook](runbook.md).
 
 ### Done
 
-1. **01-retrieve-markdown-file.** Extract shared local file-access primitives to `src/shared/local-access.ts`, build `src/markdown-retrieval/` (`nouns`, `ports`, `queries`, `verbs`), add `readTextFile` to `src/integrations/filesystem/{mock,live}.ts` and `retrieve [filepath]` to `cli/commands/markdown-retrieval.ts`, fix case-insensitive `isMarkdownFile` in `src/utils.ts`, and align `Markdownify.get` + `src/server.ts` with D8, D17, D18, D21, D25, D26, and D27. Covers RM-1, RM-2, RM-3, RM-4, RM-5, RM-6, RM-7.
-   ([spec](specs/01-retrieve-markdown-file/spec.md), `scenarios/retrieve-markdown-file/01-retrieve-markdown-file.txt`)
+1. **01-retrieve-markdown-file.** Extract shared local file-access primitives to `src/shared/local-access.ts`, build `src/markdown-retrieval/` (`nouns`, `ports`, `queries`, `verbs`), add `readTextFile` to `src/integrations/filesystem/{mock,live}.ts` and `retrieve [filepath]` to `cli/commands/markdown-retrieval.ts`, fix case-insensitive `isMarkdownFile` in `src/utils.ts`, and align `Markdownify.get` + `src/server.ts` with D8, D17, D26, and I2. Covers RM-1, RM-2, RM-3, RM-4, RM-5, RM-6, RM-7.
+   ([runbook](runbook.md), `scenarios/retrieve-markdown-file/01-retrieve-markdown-file.txt`)
 2. **02-live-markdown-retrieval.** Add `scenarios/live/retrieve-markdown-file.live.txt` and real OS filesystem/symlink tests in `src/integrations/live.test.ts` verifying `.md`/`.MD`/`.markdown` retrieval, live `Allowed Paths`, escaping symlink refusal, `.md -> .txt` symlink refusal, and `realpath` return on in-bounds symlinks. Covers RM-8.
-   ([spec](specs/02-live-markdown-retrieval/spec.md), `scenarios/live/retrieve-markdown-file.live.txt`)
+   ([runbook](runbook.md), `scenarios/live/retrieve-markdown-file.live.txt`)
 
 ### Next
 
