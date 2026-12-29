@@ -18,13 +18,18 @@ import {
 	parseVerificationCorpus,
 	selectVerificationCases,
 } from "../../src/e2e-verification/verbs.ts";
-import type { Toolset } from "../../src/mcp-contract/nouns.ts";
 import {
 	expectedOpenWorldByToolset,
 	toolContractAudit,
 } from "../../src/mcp-contract/queries.ts";
+import type { Toolset } from "../../src/shared/types.ts";
 import { toolsForToolset } from "../../src/tools.ts";
-import { type ActiveFormFactor, provisionFormFactor } from "./drivers.ts";
+import { resolveDockerImage } from "../docker-utils.ts";
+import {
+	type ActiveFormFactor,
+	type ActiveMcpFormFactor,
+	provisionFormFactor,
+} from "./drivers.ts";
 
 const DEFAULT_CASE_TIMEOUT_MS = 45_000;
 const IMAGE_EXTENSIONS = new Set([
@@ -113,17 +118,8 @@ const executeCaseWithTimeout = async (
 	}
 	const invokedTool = mapToolToToolset(testCase.tool, toolset);
 
-	if (active.runCliCase) {
+	if (active.kind === "cli") {
 		return active.runCliCase(invokedTool, expandedArgs, timeoutMs);
-	}
-	if (!active.client) {
-		return {
-			isError: true,
-			text: "",
-			hasOutputPath: false,
-			durationMs: Date.now() - started,
-			transportError: `Form Factor "${active.formFactor}" has no active client`,
-		};
 	}
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -219,7 +215,7 @@ const executeCaseWithTimeout = async (
 };
 
 const checkToolsAndContracts = async (
-	active: ActiveFormFactor,
+	active: ActiveMcpFormFactor,
 	toolset: Toolset,
 ): Promise<CaseOutcome[]> => {
 	const started = Date.now();
@@ -227,9 +223,6 @@ const checkToolsAndContracts = async (
 		.map((t) => t.name)
 		.sort();
 	const caseId = toolset === "compact" ? "tools-list-4" : "tools-list-11";
-	if (!active.client) {
-		return [];
-	}
 	try {
 		const listed = await active.client.listTools();
 		const actual = listed.tools.map((t) => t.name).sort();
@@ -333,7 +326,7 @@ export const runE2eHarness = async (
 	}
 
 	const sampleDir = join(projectRoot, "src", "sample-data");
-	const dockerImage = env.IMAGE?.trim() || "markdownify-mcp:harness";
+	const dockerImage = resolveDockerImage(env);
 	const builtDockerImages = new Set<string>();
 	const outcomes: CaseOutcome[] = [];
 
@@ -369,7 +362,7 @@ export const runE2eHarness = async (
 		}
 
 		try {
-			if (active.runCliContractChecks) {
+			if (active.kind === "cli") {
 				if (!options.adHoc) {
 					outcomes.push(...(await active.runCliContractChecks()));
 				}

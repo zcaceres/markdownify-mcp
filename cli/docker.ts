@@ -1,20 +1,10 @@
-import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-
-const execFileAsync = promisify(execFile);
-
-const SLIM_DOCKER_HINT_SUBSTRING = "rather than the slim Docker pdf profile";
-
-const EXPECTED_TOOL_NAMES = [
-	"convert-git-repo",
-	"convert-local-file",
-	"convert-web-url",
-	"get-markdown-file",
-] as const;
+import { COMPACT_MCP_TOOLS } from "../src/e2e-verification/nouns.ts";
+import { SLIM_DOCKER_HINT } from "../src/shared/markitdown.ts";
+import { buildDockerImage, resolveDockerImage } from "./docker-utils.ts";
 
 export type DockerHarnessArgs = {
 	readonly image: string;
@@ -49,7 +39,7 @@ export const parseDockerArgs = (
 	args: readonly string[],
 	env: Readonly<Record<string, string | undefined>> = process.env,
 ): DockerHarnessArgs => {
-	let image = env.IMAGE?.trim() || "markdownify-mcp:harness";
+	let image = resolveDockerImage(env);
 	let skipBuild = false;
 
 	for (const arg of args) {
@@ -85,7 +75,7 @@ export const runDockerChecks = async (
 	// 1. tools/list returns the default 4 compact MCP tools (D51)
 	const listed = await client.listTools();
 	const actualNames = listed.tools.map((t) => t.name).sort();
-	const expectedNames = [...EXPECTED_TOOL_NAMES].sort();
+	const expectedNames = [...COMPACT_MCP_TOOLS].sort();
 	const toolsMatch =
 		actualNames.length === expectedNames.length &&
 		actualNames.every((name, idx) => name === expectedNames[idx]);
@@ -136,9 +126,7 @@ export const runDockerChecks = async (
 	});
 	const slimText = extractText(slimRes);
 	const slimOk =
-		slimRes.isError === true &&
-		slimText.includes("markitdown[all]") &&
-		slimText.includes(SLIM_DOCKER_HINT_SUBSTRING);
+		slimRes.isError === true && slimText.includes(SLIM_DOCKER_HINT);
 	results.push({
 		name: "convert-local-file surfaces D22 slim-Docker markitdown[all] hint on test.docx (D4, D22, D37)",
 		ok: slimOk,
@@ -174,15 +162,7 @@ export const runDockerHarness = async (
 
 	if (!skipBuild) {
 		console.log(`── docker build -t ${image} .`);
-		try {
-			await execFileAsync("docker", ["build", "-t", image, projectRoot], {
-				maxBuffer: 20 * 1024 * 1024,
-			});
-		} catch (error) {
-			const errObj = error as { stderr?: string; message?: string };
-			const detail = errObj.stderr?.trim() || errObj.message || String(error);
-			throw new Error(`Docker build failed: ${detail}`);
-		}
+		await buildDockerImage(image, projectRoot);
 	}
 
 	console.log(`── docker run (${image}) over MCP StdioClientTransport`);
