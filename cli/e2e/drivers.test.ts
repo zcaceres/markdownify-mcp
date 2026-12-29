@@ -105,6 +105,10 @@ describe("envRecord ambient MCP_* isolation (VF-4, VF-8, VF-10, D33, D37, I5)", 
 			for (const formFactor of ["bun-stdio", "node-stdio"] as const) {
 				const active = await provisionFormFactor(formFactor, ctx);
 				try {
+					expect(active.kind).toBe("mcp");
+					if (active.kind !== "mcp") {
+						throw new Error(`Expected MCP Form Factor, got ${active.kind}`);
+					}
 					const { tools } = await active.client.listTools();
 					expect(tools).toHaveLength(4);
 				} finally {

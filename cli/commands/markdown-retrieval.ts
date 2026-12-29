@@ -1,10 +1,6 @@
-import {
-	retrieveMarkdownFile,
-	validateMarkdownRetrievalRequest,
-} from "../../src/markdown-retrieval/verbs.ts";
-import { resolveFileAccessPolicy } from "../../src/shared/local-access.ts";
 import { err, ok } from "../../src/shared/types.ts";
 import type { Command } from "../command.ts";
+import { executeWorldMarkdownRetrieval } from "./world-operations.ts";
 
 const formatOutput = (
 	resolvedPath: string,
@@ -27,27 +23,7 @@ export const retrieve: Command = {
 			return err(`usage: ${retrieve.usage}`);
 		}
 		const [target] = args;
-		const validated = validateMarkdownRetrievalRequest(target);
-		if (!validated.ok) return err(validated.error);
-
-		const delimiter = world.mode === "mock" ? ":" : undefined;
-		const policyResult = resolveFileAccessPolicy(
-			world.env,
-			world.filesystem.expandHome,
-			{ delimiter },
-		);
-		if (!policyResult.ok) return err(policyResult.error);
-
-		const result = await retrieveMarkdownFile(
-			validated.value,
-			{
-				expandHome: world.filesystem.expandHome,
-				resolveRealpath: world.filesystem.resolveRealpath,
-				statFile: world.filesystem.statFile,
-				readTextFile: world.filesystem.readTextFile,
-			},
-			{ accessPolicy: policyResult.value, pathDelimiter: delimiter },
-		);
+		const result = await executeWorldMarkdownRetrieval(world, target);
 		if (!result.ok) return err(result.error);
 		return ok(formatOutput(result.value.path, result.value.text));
 	},
