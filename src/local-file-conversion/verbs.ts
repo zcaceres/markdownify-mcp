@@ -1,9 +1,11 @@
 import path from "node:path";
+import { parseIntEnv } from "../shared/limits.js";
 import {
 	checkFileAccess,
 	isAbsoluteOrHomePath,
 	validateReadableFile,
 } from "../shared/local-access.js";
+import { formatMarkitdownError } from "../shared/markitdown.js";
 import { err, ok, type Result } from "../shared/types.js";
 import {
 	DEFAULT_LOCAL_MARKITDOWN_TIMEOUT_MS,
@@ -15,7 +17,7 @@ import {
 	type LocalFileTool,
 	type MarkdownResult,
 } from "./nouns.js";
-import type { LocalFileConversionPorts, MarkitdownError } from "./ports.js";
+import type { LocalFileConversionPorts } from "./ports.js";
 import { markdownResult } from "./queries.js";
 
 export {
@@ -26,9 +28,7 @@ export {
 	resolveFileAccessPolicy,
 	validateReadableFile,
 } from "../shared/local-access.js";
-
-const SLIM_DOCKER_HINT =
-	"This format requires markitdown[all] (full local install) rather than the slim Docker pdf profile.";
+export { formatMarkitdownError } from "../shared/markitdown.js";
 
 const isLocalFileTool = (value: string): value is LocalFileTool =>
 	(LOCAL_FILE_TOOLS as readonly string[]).includes(value);
@@ -36,23 +36,14 @@ const isLocalFileTool = (value: string): value is LocalFileTool =>
 export const parseLocalFileLimits = (
 	env: Readonly<Record<string, string | undefined>>,
 ): Result<LocalFileConversionLimits, string> => {
-	const raw = env.MD_MARKITDOWN_TIMEOUT_MS;
-	if (raw === undefined || raw.trim() === "") {
-		return ok({ markitdownTimeoutMs: DEFAULT_LOCAL_MARKITDOWN_TIMEOUT_MS });
-	}
-	const trimmed = raw.trim();
-	if (!/^\d+$/.test(trimmed)) {
-		return err(
-			`Invalid MD_MARKITDOWN_TIMEOUT_MS "${raw}": must be a positive integer`,
-		);
-	}
-	const parsed = Number.parseInt(trimmed, 10);
-	if (!Number.isSafeInteger(parsed) || parsed < 1) {
-		return err(
-			`Invalid MD_MARKITDOWN_TIMEOUT_MS "${raw}": must be a positive integer`,
-		);
-	}
-	return ok({ markitdownTimeoutMs: parsed });
+	const markitdownTimeoutMs = parseIntEnv(
+		env,
+		"MD_MARKITDOWN_TIMEOUT_MS",
+		DEFAULT_LOCAL_MARKITDOWN_TIMEOUT_MS,
+		1,
+	);
+	if (!markitdownTimeoutMs.ok) return markitdownTimeoutMs;
+	return ok({ markitdownTimeoutMs: markitdownTimeoutMs.value });
 };
 
 export const validateLocalFileRequest = (
@@ -72,24 +63,6 @@ export const validateLocalFileRequest = (
 		);
 	}
 	return ok({ tool, filePath: LocalFilePath(trimmed) });
-};
-
-export const formatMarkitdownError = (error: MarkitdownError): string => {
-	switch (error.kind) {
-		case "missing":
-			return "markitdown executable not found";
-		case "timeout":
-			return `Conversion timed out after ${error.timeoutMs}ms`;
-		case "failed":
-			if (error.reason.includes("MissingDependencyException")) {
-				return `Conversion failed: ${error.reason}. ${SLIM_DOCKER_HINT}`;
-			}
-			return `Conversion failed: ${error.reason}`;
-		default: {
-			const exhaustive: never = error;
-			return exhaustive;
-		}
-	}
 };
 
 export const convertLocalFile = async (

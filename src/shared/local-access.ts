@@ -41,13 +41,23 @@ export const isAbsoluteOrHomePath = (value: string): boolean =>
 	/^[a-zA-Z]:[\\/]/.test(value) ||
 	value.startsWith("\\\\");
 
-const isWithinDirectory = (filePath: string, directory: string): boolean => {
+export const isWithinDirectory = (
+	filePath: string,
+	directory: string,
+): boolean => {
 	const rel = path.relative(path.resolve(directory), path.resolve(filePath));
 	if (rel === "") return true;
 	return (
 		rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel)
 	);
 };
+
+export const formatOutsideAllowedPathsError = (
+	rawPath: string,
+	realDirs: readonly string[],
+	delimiter: string = path.delimiter,
+): string =>
+	`Path "${rawPath}" is outside the allowed directories. Set MD_ALLOWED_PATHS to a ${delimiter}-separated list that includes a parent directory (currently allowed: ${realDirs.join(delimiter)}).`;
 
 export const resolveFileAccessPolicy = (
 	env: Readonly<Record<string, string | undefined>>,
@@ -102,7 +112,7 @@ export const checkFileAccess = async (
 			);
 			if (!realDirs.some((dir) => isWithinDirectory(realTarget, dir))) {
 				return err(
-					`Path "${rawPath}" is outside the allowed directories. Set MD_ALLOWED_PATHS to a ${delimiter}-separated list that includes a parent directory (currently allowed: ${realDirs.join(delimiter)}).`,
+					formatOutsideAllowedPathsError(rawPath, realDirs, delimiter),
 				);
 			}
 			return ok(realTarget);

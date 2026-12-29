@@ -1,6 +1,11 @@
 import { isIP } from "node:net";
 import { isValidRemoteValue } from "repomix";
-import { isPrivateOrReservedIp, normalizeHostname } from "../shared/ip.js";
+import {
+	isBlockedHostname,
+	isPrivateOrReservedIp,
+	normalizeHostname,
+} from "../shared/ip.js";
+import { parseIntEnv } from "../shared/limits.js";
 import { err, ok, type Result } from "../shared/types.js";
 import {
 	DEFAULT_REPOMIX_TIMEOUT_MS,
@@ -17,13 +22,6 @@ import type {
 	ResolveHost,
 } from "./ports.js";
 import { markdownResult } from "./queries.js";
-
-const isBlockedHostname = (hostname: string): boolean =>
-	hostname === "" ||
-	hostname === "localhost" ||
-	hostname.endsWith(".localhost") ||
-	hostname.endsWith(".local") ||
-	hostname.endsWith(".internal");
 
 export const validateRepoIdentifier = (
 	repoUrl: unknown,
@@ -168,23 +166,14 @@ export const formatRepomixError = (error: RepomixError): string => {
 export const parseGitRepoLimits = (
 	env: Readonly<Record<string, string | undefined>>,
 ): Result<GitRepoConversionLimits, string> => {
-	const raw = env.MD_REPOMIX_TIMEOUT_MS;
-	if (raw === undefined || raw.trim() === "") {
-		return ok({ repomixTimeoutMs: DEFAULT_REPOMIX_TIMEOUT_MS });
-	}
-	const trimmed = raw.trim();
-	if (!/^\d+$/.test(trimmed)) {
-		return err(
-			`Invalid MD_REPOMIX_TIMEOUT_MS "${raw}": must be a positive integer`,
-		);
-	}
-	const parsed = Number.parseInt(trimmed, 10);
-	if (!Number.isSafeInteger(parsed) || parsed < 1) {
-		return err(
-			`Invalid MD_REPOMIX_TIMEOUT_MS "${raw}": must be a positive integer`,
-		);
-	}
-	return ok({ repomixTimeoutMs: parsed });
+	const repomixTimeoutMs = parseIntEnv(
+		env,
+		"MD_REPOMIX_TIMEOUT_MS",
+		DEFAULT_REPOMIX_TIMEOUT_MS,
+		1,
+	);
+	if (!repomixTimeoutMs.ok) return repomixTimeoutMs;
+	return ok({ repomixTimeoutMs: repomixTimeoutMs.value });
 };
 
 export const validateRepoDestination = async (

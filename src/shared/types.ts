@@ -11,3 +11,6 @@ export const err = <E>(error: E): Result<never, E> => ({ ok: false, error });
  * is a string, but a plain string isn't a `FileId`.
  */
 export type Brand<T, Kind extends string> = T & { readonly __brand: Kind };
+
+/** Active MCP Toolset: default 4-tool compact mode or opt-in 11-tool classic mode (D51). */
+export type Toolset = "classic" | "compact";

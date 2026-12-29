@@ -1,4 +1,4 @@
-import type { Toolset } from "../mcp-contract/nouns.js";
+import type { Toolset } from "../shared/types.js";
 
 export type TransportMode = "stdio" | "http";
 

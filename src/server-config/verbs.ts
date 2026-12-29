@@ -1,11 +1,9 @@
-import { parseGitRepoLimits } from "../git-repo-conversion/verbs.js";
-import { parseLocalFileLimits } from "../local-file-conversion/verbs.js";
+import { validateConversionLimits } from "../shared/limits.js";
 import {
 	HTTP_UNRESTRICTED_CLI_FLAG,
 	HTTP_UNRESTRICTED_ENV_VAR,
 } from "../shared/local-access.js";
 import { err, ok, type Result } from "../shared/types.js";
-import { parseWebLimits } from "../web-conversion/verbs.js";
 import type {
 	HttpGuardConfig,
 	HttpRequestGuardResult,
@@ -13,6 +11,8 @@ import type {
 	ServerConfiguration,
 	ServerStartupAction,
 } from "./nouns.js";
+
+export { validateConversionLimits } from "../shared/limits.js";
 
 const SUPPORTED_FLAGS =
 	"--transport=stdio|http, --http, --host=HOST, --port=N, --allow-unrestricted-paths, --toolset=classic|compact, --help, --version";
@@ -226,19 +226,6 @@ export const parseServerConfiguration = (
 		allowUnrestrictedPaths,
 		toolset,
 	});
-};
-
-/** Validate all five MD_* conversion limit env vars fail-fast at server startup (D7). */
-export const validateConversionLimits = (
-	env: Readonly<Record<string, string | undefined>>,
-): Result<void, string> => {
-	const web = parseWebLimits(env);
-	if (!web.ok) return web;
-	const local = parseLocalFileLimits(env);
-	if (!local.ok) return local;
-	const repo = parseGitRepoLimits(env);
-	if (!repo.ok) return repo;
-	return ok(undefined);
 };
 
 /** Parse startup action (--help, --version, or validated Server Configuration + MD_* limits) (D7, D32). */

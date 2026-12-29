@@ -1,5 +1,11 @@
 import { isIP } from "node:net";
-import { isPrivateOrReservedIp, normalizeHostname } from "../shared/ip.js";
+import {
+	isBlockedHostname,
+	isPrivateOrReservedIp,
+	normalizeHostname,
+} from "../shared/ip.js";
+import { parseIntEnv } from "../shared/limits.js";
+import { formatMarkitdownError } from "../shared/markitdown.js";
 import { err, ok, type Result } from "../shared/types.js";
 import {
 	DEFAULT_FETCH_TIMEOUT_MS,
@@ -22,9 +28,6 @@ import { markdownResult } from "./queries.js";
 const UNCONVERTED_HTML_ERROR =
 	"Conversion failed: the page returned raw HTML that could not be converted to Markdown. " +
 	"This typically happens with JavaScript-rendered pages (SPAs) that require a browser to load content.";
-
-const SLIM_DOCKER_HINT =
-	"This format requires markitdown[all] (full local install) rather than the slim Docker pdf profile.";
 
 const CONTENT_TYPE_TO_EXTENSION: Readonly<Record<string, string>> = {
 	"text/html": "html",
@@ -86,36 +89,6 @@ const PATHNAME_EXTENSION_MAP: Readonly<Record<string, string>> = {
 
 const isWebUrlTool = (value: string): value is WebUrlTool =>
 	(WEB_URL_TOOLS as readonly string[]).includes(value);
-
-const isBlockedHostname = (hostname: string): boolean =>
-	hostname === "" ||
-	hostname === "localhost" ||
-	hostname.endsWith(".localhost") ||
-	hostname.endsWith(".local") ||
-	hostname.endsWith(".internal");
-
-const parseIntEnv = (
-	env: Readonly<Record<string, string | undefined>>,
-	name: string,
-	defaultValue: number,
-	min: 0 | 1,
-): Result<number, string> => {
-	const raw = env[name];
-	if (raw === undefined || raw.trim() === "") {
-		return ok(defaultValue);
-	}
-	const trimmed = raw.trim();
-	if (!/^\d+$/.test(trimmed)) {
-		const label = min === 1 ? "positive integer" : "non-negative integer";
-		return err(`Invalid ${name} "${raw}": must be a ${label}`);
-	}
-	const parsed = Number.parseInt(trimmed, 10);
-	if (!Number.isSafeInteger(parsed) || parsed < min) {
-		const label = min === 1 ? "positive integer" : "non-negative integer";
-		return err(`Invalid ${name} "${raw}": must be a ${label}`);
-	}
-	return ok(parsed);
-};
 
 /** Parse MD_* timeout, download size, and redirect limit overrides (D7). */
 export const parseWebLimits = (
@@ -398,25 +371,7 @@ export const convertWebUrl = async (
 			markitdownTimeoutMs,
 		);
 		if (!converted.ok) {
-			switch (converted.error.kind) {
-				case "missing":
-					return err("markitdown executable not found");
-				case "timeout":
-					return err(
-						`Conversion timed out after ${converted.error.timeoutMs}ms`,
-					);
-				case "failed":
-					if (converted.error.reason.includes("MissingDependencyException")) {
-						return err(
-							`Conversion failed: ${converted.error.reason}. ${SLIM_DOCKER_HINT}`,
-						);
-					}
-					return err(`Conversion failed: ${converted.error.reason}`);
-				default: {
-					const exhaustive: never = converted.error;
-					return exhaustive;
-				}
-			}
+			return err(formatMarkitdownError(converted.error));
 		}
 		const outputCheck = checkConvertedOutput(converted.value);
 		if (!outputCheck.ok) {

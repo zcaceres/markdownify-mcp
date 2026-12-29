@@ -1,6 +1,6 @@
 import type { CacheHint } from "@modelcontextprotocol/server";
 
-export type Toolset = "classic" | "compact";
+export type { Toolset } from "../shared/types.js";
 
 export type ServerMetadata = {
 	readonly name: string;

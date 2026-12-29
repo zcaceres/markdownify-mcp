@@ -13,10 +13,12 @@ export type WebUrl = Brand<string, "WebUrl">;
 
 export const WebUrl = (value: string): WebUrl => value as WebUrl;
 
-export const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
-export const DEFAULT_MARKITDOWN_TIMEOUT_MS = 60_000;
-export const DEFAULT_MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024;
-export const DEFAULT_MAX_REDIRECTS = 10;
+export {
+	DEFAULT_FETCH_TIMEOUT_MS,
+	DEFAULT_MARKITDOWN_TIMEOUT_MS,
+	DEFAULT_MAX_DOWNLOAD_BYTES,
+	DEFAULT_MAX_REDIRECTS,
+} from "../shared/limits.js";
 
 export type ResolvedAddress = {
 	readonly address: string;

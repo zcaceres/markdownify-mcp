@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Toolset } from "../mcp-contract/nouns.js";
+import type { Toolset } from "../shared/types.js";
 import { err, ok, type Result } from "../shared/types.js";
 import {
 	type AdHocProbe,
@@ -339,44 +339,36 @@ export const classifyCaseOutcome = (
 
 	const { profile } = describeFormFactor(formFactor);
 	const expected = testCase.expectByProfile[profile];
+	const blockedOrFail = (failDetail: string): CaseOutcome => {
+		const matchedPattern = findBlockedPattern(
+			output.text,
+			testCase.blockedPatterns,
+		);
+		if (matchedPattern) {
+			return {
+				...base,
+				status: "BLOCKED",
+				detail: `matched upstream blocked pattern "${matchedPattern}"`,
+			};
+		}
+		return {
+			...base,
+			status: "FAIL",
+			detail: failDetail,
+		};
+	};
 
 	if (expected.kind === "ok") {
 		if (output.isError) {
-			const matchedPattern = findBlockedPattern(
-				output.text,
-				testCase.blockedPatterns,
+			return blockedOrFail(
+				`expected ok, got error: ${output.text.slice(0, 200)}`,
 			);
-			if (matchedPattern) {
-				return {
-					...base,
-					status: "BLOCKED",
-					detail: `matched upstream blocked pattern "${matchedPattern}"`,
-				};
-			}
-			return {
-				...base,
-				status: "FAIL",
-				detail: `expected ok, got error: ${output.text.slice(0, 200)}`,
-			};
 		}
 
 		if (!expected.allowEmpty && output.text.trim() === "") {
-			const matchedPattern = findBlockedPattern(
-				output.text,
-				testCase.blockedPatterns,
+			return blockedOrFail(
+				"expected non-empty Markdown output, got empty text",
 			);
-			if (matchedPattern) {
-				return {
-					...base,
-					status: "BLOCKED",
-					detail: `matched upstream blocked pattern "${matchedPattern}"`,
-				};
-			}
-			return {
-				...base,
-				status: "FAIL",
-				detail: "expected non-empty Markdown output, got empty text",
-			};
 		}
 
 		if (expected.requirePath && !output.hasOutputPath) {
@@ -389,22 +381,9 @@ export const classifyCaseOutcome = (
 
 		for (const needle of expected.contains ?? []) {
 			if (!output.text.includes(needle)) {
-				const matchedPattern = findBlockedPattern(
-					output.text,
-					testCase.blockedPatterns,
+				return blockedOrFail(
+					`output did not contain expected substring "${needle}"`,
 				);
-				if (matchedPattern) {
-					return {
-						...base,
-						status: "BLOCKED",
-						detail: `matched upstream blocked pattern "${matchedPattern}"`,
-					};
-				}
-				return {
-					...base,
-					status: "FAIL",
-					detail: `output did not contain expected substring "${needle}"`,
-				};
 			}
 		}
 
@@ -435,22 +414,9 @@ export const classifyCaseOutcome = (
 
 	for (const needle of expected.contains ?? []) {
 		if (!output.text.includes(needle)) {
-			const matchedPattern = findBlockedPattern(
-				output.text,
-				testCase.blockedPatterns,
+			return blockedOrFail(
+				`error did not contain expected substring "${needle}" (got: ${output.text.slice(0, 200)})`,
 			);
-			if (matchedPattern) {
-				return {
-					...base,
-					status: "BLOCKED",
-					detail: `matched upstream blocked pattern "${matchedPattern}"`,
-				};
-			}
-			return {
-				...base,
-				status: "FAIL",
-				detail: `error did not contain expected substring "${needle}" (got: ${output.text.slice(0, 200)})`,
-			};
 		}
 	}
 

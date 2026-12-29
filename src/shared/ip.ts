@@ -38,6 +38,16 @@ export function normalizeHostname(hostname: string): string {
 	return withoutZone.replace(/\.+$/, "").toLowerCase();
 }
 
+export function isBlockedHostname(hostname: string): boolean {
+	return (
+		hostname === "" ||
+		hostname === "localhost" ||
+		hostname.endsWith(".localhost") ||
+		hostname.endsWith(".local") ||
+		hostname.endsWith(".internal")
+	);
+}
+
 export function isPrivateOrReservedIp(address: string): boolean {
 	const normalized = normalizeHostname(address);
 	const family = isIP(normalized);

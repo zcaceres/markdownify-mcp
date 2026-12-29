@@ -2,7 +2,11 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import net, { type AddressInfo, isIP } from "node:net";
-import { isPrivateOrReservedIp, normalizeHostname } from "./ip.js";
+import {
+	isBlockedHostname,
+	isPrivateOrReservedIp,
+	normalizeHostname,
+} from "./ip.js";
 import type { PinnedAddress } from "./pinned-http.js";
 
 export type ProxyHostResolver = (
@@ -29,13 +33,6 @@ const defaultDialer: ProxyDialer = (host, port, family) =>
 		port,
 		...(family === 4 || family === 6 ? { family } : {}),
 	});
-
-const isBlockedHostname = (hostname: string): boolean =>
-	hostname === "" ||
-	hostname === "localhost" ||
-	hostname.endsWith(".localhost") ||
-	hostname.endsWith(".local") ||
-	hostname.endsWith(".internal");
 
 const parseAuthority = (
 	authority: string,
