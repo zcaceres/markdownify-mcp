@@ -43,7 +43,7 @@
 		"LICENSE"
 	],
 	"scripts": {
-		"build": "tsc && chmod +x dist/*.js",
+		"build": "tsc && tsc --noEmit -p tsconfig.typecheck.json && chmod +x dist/*.js",
 		"dev": "tsc --watch",
 		"format": "biome check --write .",
 		"harness": "bun cli/main.ts",
@@ -52,7 +52,8 @@
 		"prepublishOnly": "bun run build",
 		"start": "bun dist/index.js",
 		"test": "bun test",
-		"test:watch": "bun test --watch"
+		"test:watch": "bun test --watch",
+		"typecheck": "tsc --noEmit -p tsconfig.typecheck.json"
 	},
 	"dependencies": {
 		"@modelcontextprotocol/node": "^2.1.2",
