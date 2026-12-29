@@ -1,5 +1,5 @@
 import path from "node:path";
-import { validateConversionLimits } from "../server-config/verbs.js";
+import { validateConversionLimits } from "../shared/limits.js";
 import { isAbsoluteOrHomePath } from "../shared/local-access.js";
 import { err, ok, type Result } from "../shared/types.js";
 import {

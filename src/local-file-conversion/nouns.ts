@@ -1,3 +1,4 @@
+import { DEFAULT_MARKITDOWN_TIMEOUT_MS } from "../shared/limits.js";
 import type { FileAccessPolicy } from "../shared/local-access.js";
 import type { Brand } from "../shared/types.js";
 
@@ -25,7 +26,8 @@ export type LocalFilePath = Brand<string, "LocalFilePath">;
 export const LocalFilePath = (value: string): LocalFilePath =>
 	value as LocalFilePath;
 
-export const DEFAULT_LOCAL_MARKITDOWN_TIMEOUT_MS = 60_000;
+export const DEFAULT_LOCAL_MARKITDOWN_TIMEOUT_MS =
+	DEFAULT_MARKITDOWN_TIMEOUT_MS;
 
 export type LocalFileConversionLimits = {
 	readonly markitdownTimeoutMs: number;

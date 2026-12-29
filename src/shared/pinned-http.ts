@@ -2,7 +2,7 @@ import type { LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { isIP } from "node:net";
-import type { Readable } from "node:stream";
+import type { Readable, Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 import { normalizeHostname } from "./ip.js";
 import { err, ok, type Result } from "./types.js";
@@ -104,7 +104,7 @@ const firstHeader = (
 
 const createDecoder = (
 	contentEncoding: string | undefined,
-): Readable | undefined => {
+): Transform | undefined => {
 	if (!contentEncoding) return undefined;
 	const normalized = contentEncoding.trim().toLowerCase();
 	if (normalized === "" || normalized === "identity") return undefined;
@@ -158,7 +158,7 @@ export const pinnedHttpRequest = (
 	return new Promise((resolve) => {
 		let settled = false;
 		let activeResponse: http.IncomingMessage | undefined;
-		let activeDecoder: Readable | undefined;
+		let activeDecoder: Transform | undefined;
 
 		const finish = (result: Result<PinnedHttpResponse, PinnedHttpError>) => {
 			if (settled) return;
@@ -257,6 +257,16 @@ export const pinnedHttpRequest = (
 				finish(err({ kind: "too-large", maxBytes: options.maxBytes }));
 			};
 
+			res.on("error", (error: Error) => {
+				decoder?.destroy();
+				finish(
+					err({
+						kind: "network",
+						reason: error.message || "Stream read failed",
+					}),
+				);
+			});
+
 			if (decoder) {
 				res.on("data", (chunk: Buffer | string) => {
 					const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
@@ -264,27 +274,6 @@ export const pinnedHttpRequest = (
 					if (wireBytes > options.maxBytes) {
 						abortTooLarge();
 					}
-				});
-				res.on("error", (error: Error) => {
-					decoder.destroy();
-					finish(
-						err({
-							kind: "network",
-							reason: error.message || "Stream read failed",
-						}),
-					);
-				});
-
-				res.pipe(decoder as unknown as NodeJS.WritableStream);
-
-				decoder.on("data", (chunk: Buffer | string) => {
-					const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
-					decodedBytes += buf.byteLength;
-					if (decodedBytes > options.maxBytes) {
-						abortTooLarge();
-						return;
-					}
-					chunks.push(buf);
 				});
 				decoder.on("error", (error: Error) => {
 					res.destroy();
@@ -295,19 +284,11 @@ export const pinnedHttpRequest = (
 						}),
 					);
 				});
-				decoder.on("end", () => {
-					finish(
-						ok({
-							status,
-							body: new Uint8Array(Buffer.concat(chunks)),
-							...(contentType !== undefined ? { contentType } : {}),
-						}),
-					);
-				});
-				return;
+				res.pipe(decoder);
 			}
 
-			res.on("data", (chunk: Buffer | string) => {
+			const bodyStream: Readable = decoder ?? res;
+			bodyStream.on("data", (chunk: Buffer | string) => {
 				const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
 				decodedBytes += buf.byteLength;
 				if (decodedBytes > options.maxBytes) {
@@ -316,15 +297,7 @@ export const pinnedHttpRequest = (
 				}
 				chunks.push(buf);
 			});
-			res.on("error", (error: Error) => {
-				finish(
-					err({
-						kind: "network",
-						reason: error.message || "Stream read failed",
-					}),
-				);
-			});
-			res.on("end", () => {
+			bodyStream.on("end", () => {
 				finish(
 					ok({
 						status,

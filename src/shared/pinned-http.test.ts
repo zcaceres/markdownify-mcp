@@ -86,7 +86,7 @@ describe("pinnedHttpRequest (D14, I1)", () => {
 			"<h1>Pinned OK</h1>",
 		);
 		expect(res.value.contentType).toBe("text/html; charset=utf-8");
-		expect(lastHostHeader).toBe(`rebind.invalid:${port}`);
+		expect<string | undefined>(lastHostHeader).toBe(`rebind.invalid:${port}`);
 	});
 
 	test("does not auto-follow 3xx redirects and exposes Location header", async () => {
