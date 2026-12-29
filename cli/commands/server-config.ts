@@ -12,7 +12,7 @@ export const serve: Command = {
 	usage:
 		"serve config [flags...] | serve check-http <method> <path> [host=<h>] [origin=<o>] | serve diagnostics [flags...]",
 	summary:
-		"parse Server Configuration, check HTTP Host/Origin/routing guards, and inspect Startup Diagnostics",
+		"parse Server Configuration, check HTTP Host/Origin/routing guards, and inspect startup diagnostics",
 	run: async ([sub, ...rest], world) => {
 		if (sub === "config") {
 			const parsed = parseServerStartup(rest, world.env);

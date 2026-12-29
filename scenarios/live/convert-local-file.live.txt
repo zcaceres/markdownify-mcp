@@ -1,7 +1,7 @@
 # Live verification suite: Convert Local File against the real host filesystem and markitdown CLI.
 # Run with: bun run harness live scenarios/live/convert-local-file.live.txt
 
-# LF-12, LF-4 (D6, I2): Allowed Paths permits real sample-data files and blocks out-of-bounds & traversal before existence checks
+# LF-4 (D6, I2): Allowed Paths permits real sample-data files and blocks out-of-bounds & traversal before existence checks
 > config set MD_ALLOWED_PATHS {{REPO_ROOT}}/src/sample-data
 expect ok
 
@@ -14,7 +14,7 @@ expect error outside the allowed directories
 > convert pdf-to-markdown {{REPO_ROOT}}/src/sample-data/../index.ts
 expect error outside the allowed directories
 
-# LF-12, LF-6, LF-11 (D4, D51, I3): real PDF, DOCX, XLSX, PPTX, and image files convert via real markitdown CLI
+# LF-6, LF-11 (D4, D51, I3): real PDF, DOCX, XLSX, PPTX, and image files convert via real markitdown CLI
 > convert pdf-to-markdown {{REPO_ROOT}}/src/sample-data/test.pdf
 expect ok
 expect exact ok: pdf-to-markdown (path: none)

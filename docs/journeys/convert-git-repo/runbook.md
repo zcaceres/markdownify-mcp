@@ -23,9 +23,9 @@ bun run harness run scenarios/convert-git-repo
 bun run harness live scenarios/live/convert-git-repo.live.txt
 ```
 
-| Live suite                                 | Shows                                                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `scenarios/live/convert-git-repo.live.txt` | Live `octocat/Hello-World` conversion (default, `--branch=master`, `--compress`), live SSRF, `D29` credentials, and `D7` timeout [GR-9] |
+| Live suite                                 | Shows                                                                                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scenarios/live/convert-git-repo.live.txt` | Live `octocat/Hello-World` conversion (default, `--branch=master`, `--compress`), live SSRF, `D29` credentials, and `D7` timeout [GR-2, GR-4, GR-5, GR-7] |
 
 ## By hand
 

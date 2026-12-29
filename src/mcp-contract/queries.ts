@@ -111,7 +111,7 @@ const scanForbiddenSchemaKeys = (
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Compute a derived Tool Contract Audit for a Toolset against cross-provider contracts (D47, D48, D49, D52). */
+/** Check a Toolset's tool definitions against cross-provider MCP contracts (D47, D48, D49, D52). */
 export const toolContractAudit = (
 	tools: readonly Tool[],
 	expectedOpenWorldByName: Readonly<Record<string, boolean>>,

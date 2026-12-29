@@ -48,12 +48,12 @@ scenario in `scenarios/convert-git-repo/` and verification steps in the [runbook
    ([runbook](runbook.md), `scenarios/convert-git-repo/01-basic-git-repo.txt`)
 2. **02-ssrf-and-timeouts.** Enforce DNS SSRF validation (`I1`) on explicit `http(s)` Git Repository URLs via `resolveHost` and enforce `MD_REPOMIX_TIMEOUT_MS` (120s default, `D7`) with deterministic clock advancement and invalid limit rejection. Covers GR-4, GR-7.
    ([runbook](runbook.md), `scenarios/convert-git-repo/02-ssrf-and-timeouts.txt`)
-3. **03-live-git-repo-verification.** Add `src/integrations/repomix/live.ts`, `scenarios/live/convert-git-repo.live.txt`, and live `repomix` tests verifying `octocat/Hello-World` (with branch & compress), live SSRF blocking, and real subprocess timeout. Covers GR-9.
+3. **03-live-git-repo-verification.** Add `src/integrations/repomix/live.ts`, `scenarios/live/convert-git-repo.live.txt`, and live `repomix` tests verifying `octocat/Hello-World` (with branch & compress), live SSRF blocking, and real subprocess timeout. Verifies GR-2, GR-4, GR-5, GR-7 live.
    ([runbook](runbook.md), `scenarios/live/convert-git-repo.live.txt`)
 
 ### Next
 
-_(All planned slices for Convert Git Repository are complete; 9/9 acceptance criteria hold.)_
+_(All planned slices for Convert Git Repository are complete; 8/8 acceptance criteria hold.)_
 
 ## Deferred
 

@@ -34,14 +34,14 @@ bun run harness run scenarios/discover-and-align-mcp
 
    Verify `initialize` returns `serverInfo` (`title`, `description`, `websiteUrl`) and `instructions`, `tools/list` returns complete annotations/titles/descriptions/`outputSchema`, and `tools/call` returns `structuredContent` on success and omits it on `isError: true`.
 
-2. **6-Form-Factor E2E contract check [MC-8]:**
+2. **6 MCP Form Factors E2E contract check [MC-3..MC-7, VF-4]:**
 
    ```bash
    bun run harness e2e --all --category=static-web,hosted-binary,local-binary
    bun run harness e2e --all --toolset=classic --category=static-web,hosted-binary,local-binary
    ```
 
-   Confirm all 6 Form Factors pass the cross-provider contract checks in both `compact` (4 tools, default) and `classic` (11 tools, opt-in) Toolsets alongside conversion and HTTP guard checks.
+   Confirm all 6 MCP Form Factors pass the cross-provider contract checks in both `compact` (4 tools, default) and `classic` (11 tools, opt-in) Toolsets alongside conversion and HTTP guard checks.
 
 3. **Optional real host spot-checks (manual):**
    - **Claude Desktop / Claude Code:** register stdio server (default `compact` and `--toolset=classic`), inspect tool titles, descriptions, and read-only approval behavior.

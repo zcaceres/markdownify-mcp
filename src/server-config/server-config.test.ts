@@ -276,7 +276,7 @@ describe("checkHttpRequest & Host/Origin helpers (SC-4, SC-5, SC-6, D33, I5)", (
 describe("startupDiagnostics (SC-7, D6, D33)", () => {
 	const mockExpand = (p: string) => p;
 
-	test("computes Startup Diagnostics for disabled file tools, unrestricted opt-in, empty MD_ALLOWED_PATHS, and non-loopback bind", () => {
+	test("computes startup diagnostics for disabled file tools, unrestricted opt-in, empty MD_ALLOWED_PATHS, and non-loopback bind", () => {
 		const base = {
 			transport: "http" as const,
 			port: 3000,
