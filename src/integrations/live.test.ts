@@ -105,6 +105,33 @@ describe("createLiveMarkitdown with repo sample-data (D16, I3)", () => {
 			else process.env.MARKITDOWN_PATH = saved;
 		}
 	});
+
+	test("prefers trimmed stderr over raw execFile error.message on non-zero exit (D8)", async () => {
+		const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mdfy-mk-stderr-"));
+		const scriptPath = path.join(tmpDir, "fake-markitdown.sh");
+		fs.writeFileSync(
+			scriptPath,
+			"#!/bin/sh\necho 'Unsupported file format' >&2\nexit 1\n",
+			{ mode: 0o755 },
+		);
+		const saved = process.env.MARKITDOWN_PATH;
+		process.env.MARKITDOWN_PATH = scriptPath;
+		try {
+			const liveMarkitdown = createLiveMarkitdown(projectRoot);
+			const res = await liveMarkitdown.convert(
+				path.join(sampleDataDir, "test.pdf"),
+				5_000,
+			);
+			expect(res).toEqual({
+				ok: false,
+				error: { kind: "failed", reason: "Unsupported file format" },
+			});
+		} finally {
+			if (saved === undefined) delete process.env.MARKITDOWN_PATH;
+			else process.env.MARKITDOWN_PATH = saved;
+			fs.rmSync(tmpDir, { recursive: true, force: true });
+		}
+	});
 });
 
 describe("live harness world guards", () => {
@@ -349,6 +376,7 @@ describe("createLiveRepomix offline checks (GR-2, GR-4, GR-7, D7, D8, D29, I1, I
 		expect(res.ok).toBe(false);
 		if (res.ok) return;
 		expect(res.error.kind).toBe("network");
+		if (res.error.kind !== "network") return;
 		expect(res.error.reason).toContain("Refusing unpinned live fetch");
 	});
 });

@@ -3,95 +3,15 @@ import { spawnSync } from "node:child_process";
 import http from "node:http";
 import { resolve } from "node:path";
 import type { Tool } from "@modelcontextprotocol/server";
-import {
-	createHttpServer,
-	isHostHeaderAllowed,
-	isLoopbackHost,
-	isOriginHeaderAllowed,
-	parseCliArgs,
-	startHttpServer,
-} from "./http";
+import { createHttpServer, startHttpServer } from "./http.js";
 import {
 	CLASSIC_OPEN_WORLD_BY_TOOL,
 	COMPACT_OPEN_WORLD_BY_TOOL,
 	toolContractAudit,
-} from "./mcp-contract/queries";
-import * as serverConfigQueries from "./server-config/queries";
+} from "./mcp-contract/queries.js";
+import * as serverConfigQueries from "./server-config/queries.js";
 
-describe("parseCliArgs", () => {
-	test("defaults to stdio transport on 127.0.0.1:3000 with compact toolset", () => {
-		expect(parseCliArgs([], {})).toEqual({
-			transport: "stdio",
-			port: 3000,
-			host: "127.0.0.1",
-			allowedHosts: [],
-			allowedOrigins: [],
-			allowUnrestrictedPaths: false,
-			toolset: "compact",
-		});
-	});
-
-	test("parses CLI flags and overrides env vars", () => {
-		expect(
-			parseCliArgs(
-				[
-					"--transport=http",
-					"--port=4123",
-					"--host=localhost",
-					"--allow-unrestricted-paths",
-					"--toolset=compact",
-				],
-				{
-					MCP_TRANSPORT: "stdio",
-					MCP_PORT: "9999",
-					MCP_HOST: "0.0.0.0",
-					MCP_ALLOWED_HOSTS: "mcp.example.com, localhost:4123",
-					MCP_ALLOWED_ORIGINS: "https://app.example.com",
-					MCP_TOOLSET: "classic",
-				},
-			),
-		).toEqual({
-			transport: "http",
-			port: 4123,
-			host: "localhost",
-			allowedHosts: ["mcp.example.com", "localhost:4123"],
-			allowedOrigins: ["https://app.example.com"],
-			allowUnrestrictedPaths: true,
-			toolset: "compact",
-		});
-	});
-
-	test("reads env vars when flags are omitted", () => {
-		expect(
-			parseCliArgs([], {
-				MCP_TRANSPORT: "http",
-				MCP_PORT: "8080",
-				MCP_HOST: "::1",
-				MCP_ALLOW_UNRESTRICTED_PATHS: "true",
-			}),
-		).toMatchObject({
-			transport: "http",
-			port: 8080,
-			host: "::1",
-			allowUnrestrictedPaths: true,
-		});
-	});
-
-	test("rejects unknown transport, invalid ports, and unknown CLI flags (D32)", () => {
-		expect(() => parseCliArgs(["--transport=ws"], {})).toThrow(
-			'Unknown transport "ws"',
-		);
-		expect(() => parseCliArgs(["--port=0"], {})).toThrow("Invalid port");
-		expect(() => parseCliArgs(["--port=70000"], {})).toThrow("Invalid port");
-		expect(() => parseCliArgs(["--port=abc"], {})).toThrow("Invalid port");
-		expect(() => parseCliArgs(["--transprot=http"], {})).toThrow(
-			'Unknown CLI argument "--transprot=http"',
-		);
-		expect(() => parseCliArgs(["unexpected"], {})).toThrow(
-			'Unknown CLI argument "unexpected"',
-		);
-	});
-
+describe("Server CLI entrypoint", () => {
 	test("entrypoint supports --help, --version, and fails fast on invalid MD_* limits (SC-1, SC-2, D7, D32)", () => {
 		const entrypoint = resolve(import.meta.dir, "index.ts");
 
@@ -116,55 +36,6 @@ describe("parseCliArgs", () => {
 		expect(badLimitRun.stderr).toContain(
 			'Invalid MD_FETCH_TIMEOUT_MS "bad": must be a positive integer',
 		);
-	});
-});
-
-describe("Host and Origin validation", () => {
-	test("recognizes loopback hosts", () => {
-		expect(isLoopbackHost("127.0.0.1")).toBe(true);
-		expect(isLoopbackHost("localhost")).toBe(true);
-		expect(isLoopbackHost("::1")).toBe(true);
-		expect(isLoopbackHost("[::1]")).toBe(true);
-		expect(isLoopbackHost("0.0.0.0")).toBe(false);
-		expect(isLoopbackHost("example.com")).toBe(false);
-	});
-
-	test("blocks non-loopback Host headers when bound to loopback", () => {
-		expect(isHostHeaderAllowed("127.0.0.1:3000", "127.0.0.1")).toBe(true);
-		expect(isHostHeaderAllowed("localhost:3000", "127.0.0.1")).toBe(true);
-		expect(isHostHeaderAllowed("[::1]:3000", "127.0.0.1")).toBe(true);
-		expect(isHostHeaderAllowed("evil.com:3000", "127.0.0.1")).toBe(false);
-		expect(isHostHeaderAllowed("evil@localhost:3000", "127.0.0.1")).toBe(false);
-		expect(isHostHeaderAllowed(undefined, "127.0.0.1")).toBe(false);
-	});
-
-	test("enforces explicit allowedHosts when provided", () => {
-		expect(
-			isHostHeaderAllowed("mcp.example.com", "0.0.0.0", ["mcp.example.com"]),
-		).toBe(true);
-		expect(
-			isHostHeaderAllowed("other.example.com", "0.0.0.0", ["mcp.example.com"]),
-		).toBe(false);
-	});
-
-	test("blocks cross-origin browser requests by default", () => {
-		expect(isOriginHeaderAllowed(undefined, "127.0.0.1")).toBe(true);
-		expect(isOriginHeaderAllowed("http://localhost:5173", "127.0.0.1")).toBe(
-			true,
-		);
-		expect(isOriginHeaderAllowed("http://127.0.0.1:8080", "127.0.0.1")).toBe(
-			true,
-		);
-		expect(isOriginHeaderAllowed("https://evil.com", "127.0.0.1")).toBe(false);
-		expect(isOriginHeaderAllowed("null", "127.0.0.1")).toBe(false);
-		expect(isOriginHeaderAllowed("https://app.example.com", "0.0.0.0")).toBe(
-			false,
-		);
-		expect(
-			isOriginHeaderAllowed("https://app.example.com", "0.0.0.0", [
-				"https://app.example.com",
-			]),
-		).toBe(true);
 	});
 });
 
@@ -479,34 +350,33 @@ describe("Streamable HTTP server", () => {
 		}
 	});
 
-	test("startHttpServer passes default compact toolset to startupDiagnostics when omitted (SC-1, MC-7, D51)", async () => {
+	test("startHttpServer passes default compact toolset to startupDiagnostics and detaches signal listeners on close (SC-1, MC-7, D51)", async () => {
 		const diagnosticsSpy = spyOn(serverConfigQueries, "startupDiagnostics");
 		const consoleErrorSpy = spyOn(console, "error").mockImplementation(
 			() => {},
 		);
-		const sigintBefore = new Set(process.listeners("SIGINT"));
-		const sigtermBefore = new Set(process.listeners("SIGTERM"));
+		const sigintBefore = process.listenerCount("SIGINT");
+		const sigtermBefore = process.listenerCount("SIGTERM");
 
 		try {
-			server = await startHttpServer({
+			const active = await startHttpServer({
 				host: "127.0.0.1",
 				port: 0,
 			});
+			server = active;
 
 			expect(diagnosticsSpy).toHaveBeenCalledTimes(1);
 			const passedConfig = diagnosticsSpy.mock.calls[0]?.[0];
 			expect(passedConfig?.toolset).toBe("compact");
+			expect(process.listenerCount("SIGINT")).toBe(sigintBefore + 1);
+			expect(process.listenerCount("SIGTERM")).toBe(sigtermBefore + 1);
+
+			server = null;
+			await new Promise<void>((resolve) => active.close(() => resolve()));
+
+			expect(process.listenerCount("SIGINT")).toBe(sigintBefore);
+			expect(process.listenerCount("SIGTERM")).toBe(sigtermBefore);
 		} finally {
-			for (const listener of process.listeners("SIGINT")) {
-				if (!sigintBefore.has(listener)) {
-					process.off("SIGINT", listener);
-				}
-			}
-			for (const listener of process.listeners("SIGTERM")) {
-				if (!sigtermBefore.has(listener)) {
-					process.off("SIGTERM", listener);
-				}
-			}
 			diagnosticsSpy.mockRestore();
 			consoleErrorSpy.mockRestore();
 		}

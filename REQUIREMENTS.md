@@ -1,6 +1,6 @@
 # Markdownify MCP Requirements
 
-<!-- Next ids: D65 · U7 · I6 (earlier ids compacted; see git log --grep <id>) -->
+<!-- Next ids: D66 · U7 · I6 (earlier ids compacted; see git log --grep <id>) -->
 
 What is true however Markdownify MCP is used: terminology, rules, invariants (I#), decisions (D#) and open questions (U#).
 One numbering covers every journey; a new decision, question or invariant takes the next number, whichever journey
@@ -67,14 +67,14 @@ Everything outside the system that it talks to, time included. Each is mocked in
 harness. When an external system computes a value for us, its rule for it is recorded here, as that system's, not as a
 D#.
 
-| System                        | What we need from it                                                                                                                                      | Source                                                                                                                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `markitdown` CLI              | Convert local files, downloaded temp files, and allowlisted YouTube/Bing URLs to Markdown (`all` profile locally, `pdf` profile in Docker)                | [src/Markdownify.ts](src/Markdownify.ts), D4                                                                                                                                             |
-| `repomix` CLI                 | Clone and pack a remote Git Repository into a single Markdown document (optional branch/tag/commit and Tree-sitter compression)                           | [src/Markdownify.ts](src/Markdownify.ts), D51                                                                                                                                            |
-| DNS & Remote HTTP/HTTPS Hosts | Resolve hostnames for SSRF validation and connect to pinned public IP addresses for Web URL fetches (manual redirect traversal) and Git Repository clones | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts), [src/shared/pinned-http.ts](src/shared/pinned-http.ts), [src/shared/pinned-proxy.ts](src/shared/pinned-proxy.ts) |
-| Local Filesystem              | Read Local Files and Markdown Files, resolve symlinks (`realpath`), and create/clean up Temporary Files                                                   | [src/utils.ts](src/utils.ts), [src/Markdownify.ts](src/Markdownify.ts)                                                                                                                   |
-| `uv` / Python runtime         | Provision the locked `.venv` containing `markitdown` during install/setup                                                                                 | [preinstall.js](preinstall.js), [pyproject.toml](pyproject.toml)                                                                                                                         |
-| Clock                         | Enforce fetch and subprocess timeouts                                                                                                                     | D7                                                                                                                                                                                       |
+| System                        | What we need from it                                                                                                                                      | Source                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `markitdown` CLI              | Convert local files, downloaded temp files, and allowlisted YouTube/Bing URLs to Markdown (`all` profile locally, `pdf` profile in Docker)                | [src/integrations/markitdown/live.ts](src/integrations/markitdown/live.ts), D4, D65                                                                                                    |
+| `repomix` CLI                 | Clone and pack a remote Git Repository into a single Markdown document (optional branch/tag/commit and Tree-sitter compression)                           | [src/integrations/repomix/live.ts](src/integrations/repomix/live.ts), D51, D65                                                                                                         |
+| DNS & Remote HTTP/HTTPS Hosts | Resolve hostnames for SSRF validation and connect to pinned public IP addresses for Web URL fetches (manual redirect traversal) and Git Repository clones | [src/integrations/network/live.ts](src/integrations/network/live.ts), [src/shared/pinned-http.ts](src/shared/pinned-http.ts), [src/shared/pinned-proxy.ts](src/shared/pinned-proxy.ts) |
+| Local Filesystem              | Read Local Files and Markdown Files, resolve symlinks (`realpath`), and create/clean up Temporary Files                                                   | [src/integrations/filesystem/live.ts](src/integrations/filesystem/live.ts), [src/shared/runtime.ts](src/shared/runtime.ts)                                                             |
+| `uv` / Python runtime         | Provision the locked `.venv` containing `markitdown` during install/setup                                                                                 | [preinstall.js](preinstall.js), [pyproject.toml](pyproject.toml)                                                                                                                       |
+| Clock                         | Enforce fetch and subprocess timeouts                                                                                                                     | D7                                                                                                                                                                                     |
 
 ## Functional Requirements
 
@@ -127,6 +127,7 @@ D#.
 
 - Markdownify MCP supports macOS, Linux, and Windows on Bun / Node.js >= 22 (verified on Node 22 and Node 24 in CI) with Python 3.11–3.14 provisioned via `uv` (`markitdown[all]`), and a slim Debian-based Docker image (`oven/bun:debian`) provisioned with `markitdown[pdf]` (D4).
 - Converter capability limits (such as `image-to-markdown` without LLM vision config and Docker's slim `pdf` profile) are explicitly documented rather than silently hidden (D4, D22).
+- The published package exposes only the `mcp-markdownify-server` and `mcp-markdownify` CLI binaries (no JavaScript library API), executing all conversions and retrievals through the shared bounded contexts and live integration adapters (D65).
 
 ## Invariants
 
@@ -261,6 +262,10 @@ for an undecided rule and will change with it.
 ### D59. Unauthenticated Web URL fetches only
 
 - **Decided (2026-12-01):** Web URL conversions send unauthenticated HTTP requests only; caller-supplied custom request headers, authentication tokens, and cookies are out of scope (relates to D1, D14).
+
+### D65. Unified domain execution path and CLI-only package surface
+
+- **Decided (2026-12-29):** Production entrypoints (`mcp-markdownify-server` and `mcp-markdownify`) execute conversions and Markdown retrieval directly through the bounded-context verbs and live integration adapters rather than a duplicate `Markdownify` facade or legacy `utils` wrappers. The package exposes only its two CLI binaries with no JavaScript library API, so production and harness share one execution path and emit the same clean single-line D8 domain errors without legacy wrapper prefixes (relates to D8, D58).
 
 ## Undecided Questions
 

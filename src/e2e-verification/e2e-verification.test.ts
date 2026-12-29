@@ -411,7 +411,7 @@ describe("classifyCaseOutcome & verificationReport (VF-5, VF-6, D22, D37, D39)",
 			hostedDocxCase,
 			{
 				isError: true,
-				text: "Error: Error processing to Markdown: HTTP 429 Too Many Requests",
+				text: "Error: HTTP 429 Too Many Requests",
 				hasOutputPath: false,
 				durationMs: 42,
 			},

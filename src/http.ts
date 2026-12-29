@@ -1,29 +1,11 @@
 import http from "node:http";
 import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import type { Toolset } from "./mcp-contract/nouns.js";
 import { createServer } from "./server.js";
 import { startupDiagnostics } from "./server-config/queries.js";
-import {
-	checkHttpRequest,
-	isHostHeaderAllowed,
-	isLoopbackHost,
-	isOriginHeaderAllowed,
-	parseServerConfiguration,
-} from "./server-config/verbs.js";
-import { expandHome } from "./utils.js";
-
-export { isHostHeaderAllowed, isLoopbackHost, isOriginHeaderAllowed };
-
-export type CliConfig = {
-	transport: "stdio" | "http";
-	port: number;
-	host: string;
-	allowedHosts: string[];
-	allowedOrigins: string[];
-	allowUnrestrictedPaths: boolean;
-	toolset: Toolset;
-};
+import { checkHttpRequest } from "./server-config/verbs.js";
+import { expandHome } from "./shared/runtime.js";
+import type { Toolset } from "./shared/types.js";
 
 export type HttpServerOptions = {
 	host: string;
@@ -33,21 +15,6 @@ export type HttpServerOptions = {
 	allowUnrestrictedPaths?: boolean;
 	toolset?: Toolset;
 };
-
-export function parseCliArgs(
-	argv: string[],
-	env: NodeJS.ProcessEnv = process.env,
-): CliConfig {
-	const parsed = parseServerConfiguration(argv, env);
-	if (!parsed.ok) {
-		throw new Error(parsed.error);
-	}
-	return {
-		...parsed.value,
-		allowedHosts: [...parsed.value.allowedHosts],
-		allowedOrigins: [...parsed.value.allowedOrigins],
-	};
-}
 
 function sendJsonError(
 	res: http.ServerResponse,
@@ -176,6 +143,10 @@ export async function startHttpServer(
 	};
 	process.on("SIGINT", shutdown);
 	process.on("SIGTERM", shutdown);
+	httpServer.once("close", () => {
+		process.off("SIGINT", shutdown);
+		process.off("SIGTERM", shutdown);
+	});
 
 	return httpServer;
 }
