@@ -10,7 +10,7 @@ An **Operator** configures **Server Configuration** via CLI flags (`--transport`
 and `MCP_*` environment variables (CLI wins; enum values are trimmed and lowercased; unknown flags, missing flag
 values, invalid values, and invalid `MD_*` conversion limits fail fast at startup, **D6, D7, D32, D51**). In `stdio`
 mode the server serves MCP via `serveStdio`; in `http` mode it binds stateless Streamable HTTP (`createMcpHandler` +
-`toNodeHandler`) on `127.0.0.1:3000` (default), emits accurate Startup Diagnostics (**D6, D33**), routes `POST /mcp`
+`toNodeHandler`) on `127.0.0.1:3000` (default), emits accurate startup diagnostics (**D6, D33**), routes `POST /mcp`
 and `POST /` exclusively (**D33**), enforces `Host` and `Origin` header validation (**I5, D33**), and serves the active
 **Toolset** statelessly while rejecting unrecognized `tools/list` cursors with JSON-RPC `-32602` (**D1, D6, D8, D51**).
 The Operator verifies the packaged slim Docker image via `bun run harness docker` over MCP `StdioClientTransport`

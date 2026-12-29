@@ -33,4 +33,4 @@ node dist/cli.js read src/sample-data/test.md --json
 bun run harness e2e --form=cli --category=local-binary
 ```
 
-Expect `--version` to print `2.0.0`, `file` to print converted PDF Markdown cleanly on stdout, `read --json` to print `{"path":"<realpath>","markdown":"..."}` on stdout, and `harness e2e --form=cli --category=local-binary` to exit `0` with all cases `PASS`. [CL-1, CL-3, CL-5, CL-7, CL-8]
+Expect `--version` to print `2.0.0`, `file` to print converted PDF Markdown cleanly on stdout, `read --json` to print `{"path":"<realpath>","markdown":"..."}` on stdout, and `harness e2e --form=cli --category=local-binary` to exit `0` with all cases `PASS`. [CL-1, CL-3, CL-5, CL-7]

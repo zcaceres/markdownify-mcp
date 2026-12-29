@@ -122,7 +122,7 @@ http: 403 Forbidden: invalid Host header
 > serve check-http POST /mcp host=mcp.example.com origin=https://app.example.com
 http: allow
 
-# SC-7 (D6, D33): HTTP Startup Diagnostics reflect File Access Policy and non-loopback binding
+# SC-7 (D6, D33): HTTP startup diagnostics reflect File Access Policy and non-loopback binding
 > reset
 the world is back to its fixtures
 

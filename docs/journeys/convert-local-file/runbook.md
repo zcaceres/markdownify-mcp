@@ -25,9 +25,9 @@ bun run harness run scenarios/convert-local-file
 bun run harness live scenarios/live/convert-local-file.live.txt
 ```
 
-| Live suite                                   | Shows                                                                                                                                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scenarios/live/convert-local-file.live.txt` | Real `src/sample-data/*` conversions (`PDF`, `DOCX`, `XLSX`, `PPTX`, `JPG`), live `Allowed Paths`, `D7` timeout, `D17` pre-validation, and `D6` fail-closed policies [LF-12] |
+| Live suite                                   | Shows                                                                                                                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scenarios/live/convert-local-file.live.txt` | Real `src/sample-data/*` conversions (`PDF`, `DOCX`, `XLSX`, `PPTX`, `JPG`), live `Allowed Paths`, `D7` timeout, `D17` pre-validation, and `D6` fail-closed policies [LF-3..LF-7, LF-10, LF-11] |
 
 ## By hand
 

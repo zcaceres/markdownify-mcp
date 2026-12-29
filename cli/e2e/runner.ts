@@ -374,7 +374,7 @@ export const runE2eHarness = async (
 					outcomes.push(...(await active.runCliContractChecks()));
 				}
 			} else {
-				// Always verify expected toolset and cross-provider MCP contracts on tools/list (VF-4, MC-8, D51)
+				// Always verify expected toolset and cross-provider MCP contracts on tools/list (VF-4, MC-3..MC-7, D51)
 				outcomes.push(
 					...(await checkToolsAndContracts(active, options.toolset)),
 				);

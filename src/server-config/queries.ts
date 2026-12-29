@@ -5,7 +5,7 @@ import {
 import type { ServerConfiguration, StartupDiagnostic } from "./nouns.js";
 import { isLoopbackHost } from "./verbs.js";
 
-/** Derived HTTP Startup Diagnostics for File Access Policy and non-loopback binding (D6, D33). */
+/** Compute HTTP startup diagnostics for File Access Policy and non-loopback binding (D6, D33). */
 export const startupDiagnostics = (
 	config: ServerConfiguration,
 	env: Readonly<Record<string, string | undefined>>,

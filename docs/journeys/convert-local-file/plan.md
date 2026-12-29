@@ -48,12 +48,12 @@ scenario in `scenarios/convert-local-file/` and verification steps in the [runbo
    ([runbook](runbook.md), `scenarios/convert-local-file/02-allowed-paths-and-symlinks.txt`)
 3. **03-conversion-timeout-and-limits.** Enforce `MD_MARKITDOWN_TIMEOUT_MS` (60s default) on local file conversions and reject invalid `MD_*` limit values cleanly (D7). Covers LF-10.
    ([runbook](runbook.md), `scenarios/convert-local-file/03-conversion-timeout-and-limits.txt`)
-4. **04-live-local-file-verification.** Harden `statRealLocalFile` (`EACCES`/`EPERM` → `unreadable`, `!stats.isFile()` → `not-a-file`), guard `cli/main.ts` piped-stdin REPL close, add `{{REPO_ROOT}}` expansion to `cli/live.ts`, and verify `src/sample-data/*`, live `Allowed Paths`, and real symlink escapes in `scenarios/live/convert-local-file.live.txt` and `src/integrations/live.test.ts`. Covers LF-12.
+4. **04-live-local-file-verification.** Harden `statRealLocalFile` (`EACCES`/`EPERM` → `unreadable`, `!stats.isFile()` → `not-a-file`), guard `cli/main.ts` piped-stdin REPL close, add `{{REPO_ROOT}}` expansion to `cli/live.ts`, and verify `src/sample-data/*`, live `Allowed Paths`, and real symlink escapes in `scenarios/live/convert-local-file.live.txt` and `src/integrations/live.test.ts`. Verifies LF-4, LF-5, LF-6, LF-7, LF-11 live.
    ([runbook](runbook.md), `scenarios/live/convert-local-file.live.txt`)
 
 ### Next
 
-_(All planned slices for Convert Local File are complete; 12/12 acceptance criteria hold.)_
+_(All planned slices for Convert Local File are complete; 11/11 acceptance criteria hold.)_
 
 ## Deferred
 

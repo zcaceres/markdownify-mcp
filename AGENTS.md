@@ -73,7 +73,7 @@ bun run harness run <file|folder>          # replay deterministic mock scenarios
 bun run harness run <…> --write            # accept what mock scenarios print now (see The harness → Scenarios)
 bun run harness live <file|folder>         # run variance-tolerant live checks (.live.txt) against real systems
 bun run harness docker                     # build and verify slim Docker image over MCP stdio
-bun run harness e2e [--all|--form=...]     # verify real MCP transports across 6 Form Factors (--toolset=classic|compact)
+bun run harness e2e [--all|--form=...]     # verify all 7 Form Factors: 6 MCP transports + standalone CLI (--toolset=classic|compact)
 bun run build                              # tsc && chmod +x dist/*.js (typechecks src and builds)
 bun test                                   # run Bun test suite, including every mock scenario
 bun run lint                               # biome check .  (bun run format to fix)

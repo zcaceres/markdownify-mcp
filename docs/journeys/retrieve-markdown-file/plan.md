@@ -42,12 +42,12 @@ scenario in `scenarios/retrieve-markdown-file/` and verification steps in the [r
 
 1. **01-retrieve-markdown-file.** Extract shared local file-access primitives to `src/shared/local-access.ts`, build `src/markdown-retrieval/` (`nouns`, `ports`, `queries`, `verbs`), add `readTextFile` to `src/integrations/filesystem/{mock,live}.ts` and `retrieve [filepath]` to `cli/commands/markdown-retrieval.ts`, fix case-insensitive `isMarkdownFile` in `src/utils.ts`, and align `Markdownify.get` + `src/server.ts` with D8, D17, D26, and I2. Covers RM-1, RM-2, RM-3, RM-4, RM-5, RM-6, RM-7.
    ([runbook](runbook.md), `scenarios/retrieve-markdown-file/01-retrieve-markdown-file.txt`)
-2. **02-live-markdown-retrieval.** Add `scenarios/live/retrieve-markdown-file.live.txt` and real OS filesystem/symlink tests in `src/integrations/live.test.ts` verifying `.md`/`.MD`/`.markdown` retrieval, live `Allowed Paths`, escaping symlink refusal, `.md -> .txt` symlink refusal, and `realpath` return on in-bounds symlinks. Covers RM-8.
+2. **02-live-markdown-retrieval.** Add `scenarios/live/retrieve-markdown-file.live.txt` and real OS filesystem/symlink tests in `src/integrations/live.test.ts` verifying `.md`/`.MD`/`.markdown` retrieval, live `Allowed Paths`, escaping symlink refusal, `.md -> .txt` symlink refusal, and `realpath` return on in-bounds symlinks. Verifies RM-2..RM-6 live.
    ([runbook](runbook.md), `scenarios/live/retrieve-markdown-file.live.txt`)
 
 ### Next
 
-_(All planned slices for Retrieve Markdown File are complete; 8/8 acceptance criteria hold.)_
+_(All planned slices for Retrieve Markdown File are complete; 7/7 acceptance criteria hold.)_
 
 ## Deferred
 
