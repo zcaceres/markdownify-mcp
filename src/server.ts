@@ -4,15 +4,7 @@ import {
 	ProtocolErrorCode,
 	Server,
 } from "@modelcontextprotocol/server";
-import { validateGitRepoRequest } from "./git-repo-conversion/verbs.js";
-import {
-	HTTP_LOCAL_FILES_DISABLED_MESSAGE,
-	resolveFileAccessPolicy,
-	validateLocalFileRequest,
-} from "./local-file-conversion/verbs.js";
-import { Markdownify, type MarkdownResult } from "./Markdownify.js";
-import { validateMarkdownRetrievalRequest } from "./markdown-retrieval/verbs.js";
-import type { Toolset } from "./mcp-contract/nouns.js";
+import { createLiveRuntime, type LiveMarkdownResult } from "./live-runtime.js";
 import {
 	formatStructuredToolResult,
 	serverCacheHints,
@@ -20,9 +12,8 @@ import {
 	serverMetadata,
 } from "./mcp-contract/queries.js";
 import { validateToolArguments } from "./mcp-contract/verbs.js";
+import type { Result, Toolset } from "./shared/types.js";
 import * as tools from "./tools.js";
-import { expandHome } from "./utils.js";
-import { validateWebRequest } from "./web-conversion/verbs.js";
 
 export type CreateServerOptions = {
 	readonly transport?: "stdio" | "http";
@@ -33,6 +24,7 @@ export type CreateServerOptions = {
 export function createServer(options: CreateServerOptions = {}) {
 	const transport = options.transport ?? "stdio";
 	const toolset: Toolset = options.toolset ?? "compact";
+	const runtime = createLiveRuntime();
 	const server = new Server(serverMetadata(), {
 		capabilities: {
 			tools: {},
@@ -40,19 +32,6 @@ export function createServer(options: CreateServerOptions = {}) {
 		instructions: serverInstructions(toolset),
 		cacheHints: serverCacheHints(),
 	});
-
-	const assertLocalFileAccessEnabled = () => {
-		const policy = resolveFileAccessPolicy(process.env, expandHome, {
-			transport,
-			allowUnrestrictedPaths: options.allowUnrestrictedPaths,
-		});
-		if (!policy.ok) {
-			throw new Error(policy.error);
-		}
-		if (policy.value.kind === "disabled") {
-			throw new Error(HTTP_LOCAL_FILES_DISABLED_MESSAGE);
-		}
-	};
 
 	server.setRequestHandler("tools/list", async (request) => {
 		const cursor = request.params?.cursor;
@@ -76,21 +55,14 @@ export function createServer(options: CreateServerOptions = {}) {
 				throw new Error(validatedResult.error);
 			}
 			const validatedArgs = validatedResult.value;
-			let result: MarkdownResult;
+			let result: Result<LiveMarkdownResult, string>;
 			switch (name) {
 				case tools.YouTubeToMarkdownTool.name:
 				case tools.BingSearchResultToMarkdownTool.name:
 				case tools.WebpageToMarkdownTool.name:
-				case tools.ConvertWebUrlTool.name: {
-					const validatedWeb = validateWebRequest(name, validatedArgs.url);
-					if (!validatedWeb.ok) {
-						throw new Error(validatedWeb.error);
-					}
-					result = await Markdownify.toMarkdown({
-						url: validatedWeb.value.url,
-					});
+				case tools.ConvertWebUrlTool.name:
+					result = await runtime.convertWeb(name, validatedArgs.url);
 					break;
-				}
 
 				case tools.PDFToMarkdownTool.name:
 				case tools.ImageToMarkdownTool.name:
@@ -98,71 +70,54 @@ export function createServer(options: CreateServerOptions = {}) {
 				case tools.DocxToMarkdownTool.name:
 				case tools.XlsxToMarkdownTool.name:
 				case tools.PptxToMarkdownTool.name:
-				case tools.ConvertLocalFileTool.name: {
-					const validatedFile = validateLocalFileRequest(
+				case tools.ConvertLocalFileTool.name:
+					result = await runtime.convertLocalFile(
 						name,
 						validatedArgs.filepath,
+						{
+							transport,
+							allowUnrestrictedPaths: options.allowUnrestrictedPaths,
+						},
 					);
-					if (!validatedFile.ok) {
-						throw new Error(validatedFile.error);
-					}
-					assertLocalFileAccessEnabled();
-					result = await Markdownify.toMarkdown({
-						filePath: validatedFile.value.filePath,
-					});
 					break;
-				}
 
 				case tools.GitRepoToMarkdownTool.name:
-				case tools.ConvertGitRepoTool.name: {
-					const validatedRepo = validateGitRepoRequest(
+				case tools.ConvertGitRepoTool.name:
+					result = await runtime.convertGitRepo(
 						validatedArgs.url,
 						validatedArgs.branch,
 						validatedArgs.compress,
 					);
-					if (!validatedRepo.ok) {
-						throw new Error(validatedRepo.error);
-					}
-					result = await Markdownify.fromRepo({
-						repoUrl: validatedRepo.value.repoUrl,
-						branch: validatedRepo.value.branch,
-						compress: validatedRepo.value.compress,
-					});
 					break;
-				}
 
-				case tools.GetMarkdownFileTool.name: {
-					const validatedMd = validateMarkdownRetrievalRequest(
-						validatedArgs.filepath,
-					);
-					if (!validatedMd.ok) {
-						throw new Error(validatedMd.error);
-					}
-					assertLocalFileAccessEnabled();
-					result = await Markdownify.get({
-						filePath: validatedMd.value.filePath,
+				case tools.GetMarkdownFileTool.name:
+					result = await runtime.retrieveMarkdown(validatedArgs.filepath, {
+						transport,
+						allowUnrestrictedPaths: options.allowUnrestrictedPaths,
 					});
 					break;
-				}
 
 				default:
 					throw new Error("Tool not found");
 			}
 
-			return formatStructuredToolResult(result);
+			if (!result.ok) {
+				throw new Error(result.error);
+			}
+
+			return formatStructuredToolResult(result.value);
 		} catch (e) {
 			if (e instanceof Error) {
 				return {
 					content: [{ type: "text", text: `Error: ${e.message}` }],
 					isError: true,
 				};
-			} else {
-				console.error(e);
-				return {
-					content: [{ type: "text", text: `Error: Unknown error occurred` }],
-					isError: true,
-				};
 			}
+			console.error(e);
+			return {
+				content: [{ type: "text", text: "Error: Unknown error occurred" }],
+				isError: true,
+			};
 		}
 	});
 

@@ -1,7 +1,13 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import {
+	getErrorCode,
+	getProcessStderr,
+	isProcessTimeoutError,
+	MARKITDOWN_MAX_BUFFER_BYTES,
+} from "../../shared/process.js";
+import { resolveMarkitdownPath } from "../../shared/runtime.js";
 import { err, ok, type Result } from "../../shared/types.js";
-import { resolveMarkitdownPath } from "../../utils.js";
 import type {
 	ConvertWithMarkitdown,
 	MarkitdownError,
@@ -27,23 +33,22 @@ export const createLiveMarkitdown = (projectRoot: string): LiveMarkitdown => {
 			const markitdownPath = resolveMarkitdownPath(projectRoot);
 			try {
 				const { stdout } = await execFileAsync(markitdownPath, [inputPath], {
-					maxBuffer: 50 * 1024 * 1024,
+					maxBuffer: MARKITDOWN_MAX_BUFFER_BYTES,
 					timeout: timeoutMs,
 					env: { ...process.env, PYTHONUTF8: "1" },
 				});
 				return ok(stdout);
 			} catch (error: unknown) {
-				const procErr = error as NodeJS.ErrnoException & {
-					killed?: boolean;
-				};
-				if (procErr?.code === "ENOENT") {
+				if (getErrorCode(error) === "ENOENT") {
 					return err({ kind: "missing" });
 				}
-				if (procErr?.killed || procErr?.code === "ETIMEDOUT") {
+				if (isProcessTimeoutError(error)) {
 					return err({ kind: "timeout", timeoutMs });
 				}
+				const stderr = getProcessStderr(error)?.trim();
 				const reason =
-					error instanceof Error ? error.message : "Unknown markitdown error";
+					stderr ||
+					(error instanceof Error ? error.message : "Unknown markitdown error");
 				return err({ kind: "failed", reason });
 			}
 		},

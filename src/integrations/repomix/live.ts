@@ -6,29 +6,20 @@ import type {
 	RunRepomix,
 } from "../../git-repo-conversion/ports.js";
 import { withPinnedGitProxy } from "../../shared/pinned-proxy.js";
+import {
+	getErrorCode,
+	getProcessStderr,
+	isProcessTimeoutError,
+	REPOMIX_MAX_BUFFER_BYTES,
+} from "../../shared/process.js";
+import { resolveRepomixPath } from "../../shared/runtime.js";
 import { err, ok, type Result } from "../../shared/types.js";
-import { resolveRepomixPath } from "../../utils.js";
 
 const execFileAsync = promisify(execFile);
 
 export type LiveRepomix = {
 	readonly run: RunRepomix;
 	readonly lastArgs: () => readonly string[] | undefined;
-};
-
-const getStringProp = (value: unknown, key: string): string | undefined => {
-	if (typeof value !== "object" || value === null || !(key in value)) {
-		return undefined;
-	}
-	const prop = Reflect.get(value, key);
-	return typeof prop === "string" ? prop : undefined;
-};
-
-const getBooleanProp = (value: unknown, key: string): boolean => {
-	if (typeof value !== "object" || value === null || !(key in value)) {
-		return false;
-	}
-	return Reflect.get(value, key) === true;
 };
 
 export const createLiveRepomix = (projectRoot: string): LiveRepomix => {
@@ -45,21 +36,20 @@ export const createLiveRepomix = (projectRoot: string): LiveRepomix => {
 			try {
 				const { stdout, stderr } = await withPinnedGitProxy((proxyEnv) =>
 					execFileAsync(repomixPath, [...args], {
-						maxBuffer: 100 * 1024 * 1024, // 100 MB (D7)
+						maxBuffer: REPOMIX_MAX_BUFFER_BYTES,
 						timeout: timeoutMs,
 						env: { ...process.env, ...proxyEnv },
 					}),
 				);
 				return ok({ stdout, stderr });
 			} catch (error: unknown) {
-				const code = getStringProp(error, "code");
-				if (code === "ENOENT") {
+				if (getErrorCode(error) === "ENOENT") {
 					return err({ kind: "missing" });
 				}
-				if (getBooleanProp(error, "killed") || code === "ETIMEDOUT") {
+				if (isProcessTimeoutError(error)) {
 					return err({ kind: "timeout", timeoutMs });
 				}
-				const stderr = getStringProp(error, "stderr")?.trim();
+				const stderr = getProcessStderr(error)?.trim();
 				const reason =
 					stderr ||
 					(error instanceof Error ? error.message : "Unknown repomix error");

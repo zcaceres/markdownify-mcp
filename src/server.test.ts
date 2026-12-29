@@ -221,6 +221,31 @@ describe("MCP server boundary (WU-1, D8)", () => {
 		});
 	});
 
+	test("executes local file conversion directly via live runtime with clean D8 single-line errors (D8, D65)", async () => {
+		const samplePdf = resolve(import.meta.dir, "sample-data", "test.pdf");
+		await withClient(async (client) => {
+			const okRes = await client.callTool({
+				name: "convert-local-file",
+				arguments: { filepath: samplePdf },
+			});
+			expect(okRes.isError).toBe(false);
+			expect(firstText(okRes)).toContain("Test PDF content");
+			expect(okRes.structuredContent).toEqual({ markdown: firstText(okRes) });
+
+			const missingRes = await client.callTool({
+				name: "convert-local-file",
+				arguments: { filepath: "/nonexistent/d65-check.pdf" },
+			});
+			expect(missingRes.isError).toBe(true);
+			expect(firstText(missingRes)).toBe(
+				"Error: File does not exist: /nonexistent/d65-check.pdf",
+			);
+			expect(firstText(missingRes)).not.toContain(
+				"Error processing to Markdown:",
+			);
+		});
+	});
+
 	test("returns structured isError: true when tool arguments are omitted", async () => {
 		await withClient(async (client) => {
 			const res = await client.callTool({

@@ -9,8 +9,12 @@ import type {
 	StatFile,
 } from "../../local-file-conversion/ports.js";
 import type { ReadTextFile } from "../../markdown-retrieval/ports.js";
+import { getErrorCode } from "../../shared/process.js";
+import {
+	expandHome as expandOsHome,
+	realpathOrAncestor,
+} from "../../shared/runtime.js";
 import { err, ok, type Result } from "../../shared/types.js";
-import { expandHome as expandOsHome, realpathOrAncestor } from "../../utils.js";
 import type { TemporaryFile } from "../../web-conversion/nouns.js";
 import type {
 	CleanupTempFile,
@@ -26,18 +30,6 @@ export type LiveFilesystem = {
 	readonly resolveRealpath: ResolveRealpath;
 	readonly statFile: StatFile;
 	readonly readTextFile: ReadTextFile;
-};
-
-const getErrorCode = (error: unknown): string | undefined => {
-	if (
-		typeof error === "object" &&
-		error !== null &&
-		"code" in error &&
-		typeof error.code === "string"
-	) {
-		return error.code;
-	}
-	return undefined;
 };
 
 export const statRealLocalFile = (resolvedPath: string): FileStat => {
@@ -65,6 +57,25 @@ export const statRealLocalFile = (resolvedPath: string): FileStat => {
 	return { kind: "file" };
 };
 
+/** Stage a Temporary File inside a private random temp directory (I4). */
+export const stageRealTempFile = (
+	content: string | Uint8Array,
+	extension: string,
+): TemporaryFile => {
+	const cleanupDir = fs.mkdtempSync(path.join(os.tmpdir(), "markdownify-"));
+	const filePath = path.join(
+		cleanupDir,
+		`markdown_output_${randomUUID()}.${extension}`,
+	);
+	fs.writeFileSync(filePath, content, { flag: "wx" });
+	return { path: filePath, cleanupDir };
+};
+
+/** Remove a staged Temporary File and its private temp directory (I4). */
+export const cleanupRealTempFile = (tempFile: TemporaryFile): void => {
+	fs.rmSync(tempFile.cleanupDir, { recursive: true, force: true });
+};
+
 export const createLiveFilesystem = (): LiveFilesystem => {
 	const activeDirs = new Set<string>();
 	let totalStaged = 0;
@@ -75,17 +86,10 @@ export const createLiveFilesystem = (): LiveFilesystem => {
 			extension: string,
 		): Promise<Result<TemporaryFile, string>> => {
 			try {
-				const cleanupDir = fs.mkdtempSync(
-					path.join(os.tmpdir(), "markdownify-"),
-				);
-				const filePath = path.join(
-					cleanupDir,
-					`markdown_output_${randomUUID()}.${extension}`,
-				);
-				fs.writeFileSync(filePath, content, { flag: "wx" });
-				activeDirs.add(cleanupDir);
+				const tempFile = stageRealTempFile(content, extension);
+				activeDirs.add(tempFile.cleanupDir);
 				totalStaged++;
-				return ok({ path: filePath, cleanupDir });
+				return ok(tempFile);
 			} catch (error: unknown) {
 				const message =
 					error instanceof Error ? error.message : "Unknown filesystem error";
@@ -93,7 +97,7 @@ export const createLiveFilesystem = (): LiveFilesystem => {
 			}
 		},
 		cleanupTempFile: async (tempFile: TemporaryFile): Promise<void> => {
-			fs.rmSync(tempFile.cleanupDir, { recursive: true, force: true });
+			cleanupRealTempFile(tempFile);
 			activeDirs.delete(tempFile.cleanupDir);
 		},
 		activeTempDirCount: () => activeDirs.size,

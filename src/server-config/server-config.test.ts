@@ -85,6 +85,23 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D6, D32, D51)", () => 
 
 		expect(
 			parseServerConfiguration([], {
+				MCP_TRANSPORT: "http",
+				MCP_PORT: "8080",
+				MCP_HOST: "::1",
+				MCP_ALLOW_UNRESTRICTED_PATHS: "true",
+			}),
+		).toMatchObject({
+			ok: true,
+			value: {
+				transport: "http",
+				port: 8080,
+				host: "::1",
+				allowUnrestrictedPaths: true,
+			},
+		});
+
+		expect(
+			parseServerConfiguration([], {
 				MCP_TRANSPORT: "   ",
 				MCP_TOOLSET: "",
 			}),
@@ -133,6 +150,12 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D6, D32, D51)", () => 
 		);
 		expect(parseServerConfiguration(["--port=0"], {})).toEqual(
 			err('Invalid port "0". Must be an integer between 1 and 65535.'),
+		);
+		expect(parseServerConfiguration(["--port=70000"], {})).toEqual(
+			err('Invalid port "70000". Must be an integer between 1 and 65535.'),
+		);
+		expect(parseServerConfiguration(["--port=abc"], {})).toEqual(
+			err('Invalid port "abc". Must be an integer between 1 and 65535.'),
 		);
 		expect(parseServerConfiguration(["--host="], {})).toEqual(
 			err("Invalid host: must not be empty."),
@@ -208,12 +231,43 @@ describe("parseServerConfiguration (SC-1, SC-2, MC-7, D1, D6, D32, D51)", () => 
 describe("checkHttpRequest & Host/Origin helpers (SC-4, SC-5, SC-6, D33, I5)", () => {
 	test("checks loopback hosts, Host headers, and Origin headers", () => {
 		expect(isLoopbackHost("127.0.0.1")).toBe(true);
+		expect(isLoopbackHost("localhost")).toBe(true);
+		expect(isLoopbackHost("::1")).toBe(true);
 		expect(isLoopbackHost("[::1]")).toBe(true);
 		expect(isLoopbackHost("0.0.0.0")).toBe(false);
+		expect(isLoopbackHost("example.com")).toBe(false);
+
+		expect(isHostHeaderAllowed("127.0.0.1:3000", "127.0.0.1")).toBe(true);
 		expect(isHostHeaderAllowed("localhost:3000", "127.0.0.1")).toBe(true);
+		expect(isHostHeaderAllowed("[::1]:3000", "127.0.0.1")).toBe(true);
 		expect(isHostHeaderAllowed("evil.com:3000", "127.0.0.1")).toBe(false);
+		expect(isHostHeaderAllowed("evil@localhost:3000", "127.0.0.1")).toBe(false);
+		expect(isHostHeaderAllowed(undefined, "127.0.0.1")).toBe(false);
+		expect(
+			isHostHeaderAllowed("mcp.example.com", "0.0.0.0", ["mcp.example.com"]),
+		).toBe(true);
+		expect(
+			isHostHeaderAllowed("other.example.com", "0.0.0.0", ["mcp.example.com"]),
+		).toBe(false);
+
 		expect(isOriginHeaderAllowed(undefined, "0.0.0.0")).toBe(true);
+		expect(isOriginHeaderAllowed(undefined, "127.0.0.1")).toBe(true);
+		expect(isOriginHeaderAllowed("http://localhost:5173", "127.0.0.1")).toBe(
+			true,
+		);
+		expect(isOriginHeaderAllowed("http://127.0.0.1:8080", "127.0.0.1")).toBe(
+			true,
+		);
 		expect(isOriginHeaderAllowed("https://evil.com", "127.0.0.1")).toBe(false);
+		expect(isOriginHeaderAllowed("null", "127.0.0.1")).toBe(false);
+		expect(isOriginHeaderAllowed("https://app.example.com", "0.0.0.0")).toBe(
+			false,
+		);
+		expect(
+			isOriginHeaderAllowed("https://app.example.com", "0.0.0.0", [
+				"https://app.example.com",
+			]),
+		).toBe(true);
 	});
 
 	test("enforces 404 routing, 403 Host/Origin, and 405 POST-only", () => {
