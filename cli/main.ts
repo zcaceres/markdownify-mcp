@@ -1,6 +1,7 @@
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { fileURLToPath } from "node:url";
 import { runDockerHarness } from "./docker.ts";
 import { runE2eHarness } from "./e2e/runner.ts";
 import { parseLive, passedLive, reportLive, runLive } from "./live.ts";
@@ -8,7 +9,7 @@ import { parse, passed, render, report, run } from "./scenario.ts";
 import { createSession } from "./session.ts";
 import { createLiveWorld, createWorld } from "./world.ts";
 
-const projectRoot = resolve(import.meta.dir, "..");
+const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [mode, ...rest] = process.argv.slice(2);
 
 /** A file, or every matching file under a folder. */
