@@ -29,4 +29,4 @@ bun run harness live scenarios/live/convert-git-repo.live.txt
 
 ## By hand
 
-_(Live GitHub repository conversion requires outbound network access and is automated as an opt-in live suite in Slice 03: `bun run harness live scenarios/live/convert-git-repo.live.txt`.)_
+_(Live GitHub repository conversion requires outbound network access and is automated as an opt-in live suite: `bun run harness live scenarios/live/convert-git-repo.live.txt`.)_

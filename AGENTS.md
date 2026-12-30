@@ -74,7 +74,8 @@ bun run harness run <…> --write            # accept what mock scenarios print 
 bun run harness live <file|folder>         # run variance-tolerant live checks (.live.txt) against real systems
 bun run harness docker                     # build and verify slim Docker image over MCP stdio
 bun run harness e2e [--all|--form=...]     # verify all 7 Form Factors: 6 MCP transports + standalone CLI (--toolset=classic|compact)
-bun run build                              # tsc && chmod +x dist/*.js (typechecks src and builds)
+bun run build                              # tsc && typecheck (src + cli) && chmod +x dist/*.js
+bun run typecheck                          # tsc --noEmit -p tsconfig.typecheck.json (src + cli)
 bun test                                   # run Bun test suite, including every mock scenario
 bun run lint                               # biome check .  (bun run format to fix)
 bun start                                  # start the built server (stdio by default)
@@ -103,7 +104,7 @@ and says what now holds; its body says what it resolves or replaces, and which a
 D12: reject private IP redirects during URL fetch
 
 Resolves U3. Was: only initial URL validated. Changes CV-4, spec 02-url-fetch,
-src/Markdownify.ts, src/utils.ts.
+src/web-conversion/verbs.ts, src/shared/pinned-http.ts.
 ```
 
 `git log --grep D12` is then the whole story of a decision.

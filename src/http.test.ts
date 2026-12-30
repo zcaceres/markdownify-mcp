@@ -336,7 +336,7 @@ describe("Streamable HTTP server", () => {
 				optOutPort,
 				"convert-local-file",
 				{
-					filepath: "/nonexistent/http-d23-check.pdf",
+					filepath: "/nonexistent/http-d6-check.pdf",
 				},
 			);
 			expect(optOutResult.isError).toBe(true);
