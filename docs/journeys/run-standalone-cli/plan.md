@@ -21,10 +21,10 @@ is verified as the 7th **Form Factor** (`cli`) in `bun run harness e2e`, PR CI, 
 Pure CLI argument parsing, path resolution, output formatting, and execution orchestration live in a dedicated
 `src/standalone-cli/` context delegating directly to the existing conversion and retrieval contexts.
 
-| Context                 | Nouns                                                  | Verbs                                                      | Queries                             | Harness commands       |
-| ----------------------- | ------------------------------------------------------ | ---------------------------------------------------------- | ----------------------------------- | ---------------------- |
-| `src/standalone-cli/`   | `CliSubcommand`, `CliInvocation`, `CliExecutionResult` | `parseCliInvocation`, `resolveCliPath`, `runStandaloneCli` | `formatCliUsage`, `formatCliOutput` | `cli [args...]`        |
-| `src/e2e-verification/` | `FormFactor` (includes `"cli"`)                        | `parseE2eOptions`, `describeFormFactor` (7th Form Factor)  | `verificationReport`                | `e2e parse --form=cli` |
+| Context                 | Nouns                                                  | Verbs                                                      | Queries                                    | Harness commands       |
+| ----------------------- | ------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------ | ---------------------- |
+| `src/standalone-cli/`   | `CliSubcommand`, `CliInvocation`, `CliExecutionResult` | `parseCliInvocation`, `resolveCliPath`, `runStandaloneCli` | `formatCliUsage`, `formatCliOutput`        | `cli [args...]`        |
+| `src/e2e-verification/` | `FormFactor` (includes `"cli"`)                        | `parseE2eOptions`                                          | `describeFormFactor`, `verificationReport` | `e2e parse --form=cli` |
 
 ## External systems
 

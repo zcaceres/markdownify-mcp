@@ -28,4 +28,4 @@ bun run harness live scenarios/live/retrieve-markdown-file.live.txt
 
 ## By hand
 
-_(No manual steps required — `get-markdown-file` reads local files directly without external CLIs or network access. Live host filesystem and symlink verification is automated in Slice 02.)_
+_(No manual steps required — `get-markdown-file` reads local files directly without external CLIs or network access. Live host filesystem and symlink verification is automated in `scenarios/live/retrieve-markdown-file.live.txt`.)_

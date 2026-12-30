@@ -391,7 +391,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 				async (client) => {
 					const res = await client.callTool({
 						name: "convert-local-file",
-						arguments: { filepath: "/nonexistent/d23-opt-out-check.pdf" },
+						arguments: { filepath: "/nonexistent/d6-opt-out-check.pdf" },
 					});
 					expect(res.isError).toBe(true);
 					expect(firstText(res)).toContain("File does not exist:");
@@ -405,7 +405,7 @@ describe("MCP server boundary (WU-1, D8)", () => {
 				async (client) => {
 					const res = await client.callTool({
 						name: "convert-local-file",
-						arguments: { filepath: "/nonexistent/d23-flag-check.pdf" },
+						arguments: { filepath: "/nonexistent/d6-flag-check.pdf" },
 					});
 					expect(res.isError).toBe(true);
 					expect(firstText(res)).toContain("File does not exist:");
