@@ -13,17 +13,13 @@ export type WebUrl = Brand<string, "WebUrl">;
 
 export const WebUrl = (value: string): WebUrl => value as WebUrl;
 
+export type { ResolvedAddress } from "../shared/ip.js";
 export {
 	DEFAULT_FETCH_TIMEOUT_MS,
 	DEFAULT_MARKITDOWN_TIMEOUT_MS,
 	DEFAULT_MAX_DOWNLOAD_BYTES,
 	DEFAULT_MAX_REDIRECTS,
 } from "../shared/limits.js";
-
-export type ResolvedAddress = {
-	readonly address: string;
-	readonly family: number;
-};
 
 export type WebConversionRequest = {
 	readonly tool: WebUrlTool;

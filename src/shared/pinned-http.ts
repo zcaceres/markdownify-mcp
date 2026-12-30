@@ -4,13 +4,10 @@ import https from "node:https";
 import { isIP } from "node:net";
 import type { Readable, Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
-import { normalizeHostname } from "./ip.js";
+import { normalizeHostname, type ResolvedAddress } from "./ip.js";
 import { err, ok, type Result } from "./types.js";
 
-export type PinnedAddress = {
-	readonly address: string;
-	readonly family: number;
-};
+export type PinnedAddress = ResolvedAddress;
 
 export type PinnedHttpError =
 	| { readonly kind: "timeout"; readonly timeoutMs: number }

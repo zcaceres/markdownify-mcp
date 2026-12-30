@@ -1,3 +1,4 @@
+import type { ResolveHost } from "../shared/ip.js";
 import type { ConvertWithMarkitdown } from "../shared/markitdown.js";
 import type { Result } from "../shared/types.js";
 import type {
@@ -7,6 +8,7 @@ import type {
 	WebUrl,
 } from "./nouns.js";
 
+export type { ResolveHost } from "../shared/ip.js";
 export type {
 	ConvertWithMarkitdown,
 	MarkitdownError,
@@ -16,10 +18,6 @@ export type FetchError =
 	| { readonly kind: "timeout"; readonly timeoutMs: number }
 	| { readonly kind: "too-large"; readonly maxBytes: number }
 	| { readonly kind: "network"; readonly reason: string };
-
-export type ResolveHost = (
-	hostname: string,
-) => Promise<Result<readonly ResolvedAddress[], string>>;
 
 export type FetchWebUrl = (
 	url: WebUrl,
