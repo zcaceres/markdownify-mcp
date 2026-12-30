@@ -7,8 +7,8 @@ import type {
 } from "../../git-repo-conversion/ports.js";
 import { withPinnedGitProxy } from "../../shared/pinned-proxy.js";
 import {
+	formatSubprocessFailure,
 	getErrorCode,
-	getProcessStderr,
 	isProcessTimeoutError,
 	REPOMIX_MAX_BUFFER_BYTES,
 } from "../../shared/process.js";
@@ -49,11 +49,10 @@ export const createLiveRepomix = (projectRoot: string): LiveRepomix => {
 				if (isProcessTimeoutError(error)) {
 					return err({ kind: "timeout", timeoutMs });
 				}
-				const stderr = getProcessStderr(error)?.trim();
-				const reason =
-					stderr ||
-					(error instanceof Error ? error.message : "Unknown repomix error");
-				return err({ kind: "failed", reason });
+				return err({
+					kind: "failed",
+					reason: formatSubprocessFailure(error, "repomix"),
+				});
 			}
 		},
 	};

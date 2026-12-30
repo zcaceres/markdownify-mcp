@@ -6,7 +6,11 @@ import { parseLive, passedLive, runLive } from "../../cli/live.js";
 import { createSession } from "../../cli/session.js";
 import { createLiveWorld } from "../../cli/world.js";
 import { WebUrl } from "../web-conversion/nouns.js";
-import { createLiveFilesystem, statRealLocalFile } from "./filesystem/live.js";
+import {
+	createLiveFilesystem,
+	stageRealTempFile,
+	statRealLocalFile,
+} from "./filesystem/live.js";
 import { createLiveMarkitdown } from "./markitdown/live.js";
 import { createLiveNetwork } from "./network/live.js";
 import { createLiveRepomix } from "./repomix/live.js";
@@ -37,6 +41,23 @@ describe("createLiveFilesystem (I4)", () => {
 		expect(liveFs.activeTempDirCount()).toBe(0);
 		expect(liveFs.stagedCount()).toBe(1);
 		expect(fs.existsSync(staged.value.cleanupDir)).toBe(false);
+	});
+
+	test("cleans up the private temp directory when writing the staged file fails (I4)", () => {
+		const before = new Set(
+			fs
+				.readdirSync(os.tmpdir())
+				.filter((entry) => entry.startsWith("markdownify-")),
+		);
+		expect(() =>
+			stageRealTempFile("payload", "nested-nonexistent-dir/file.txt"),
+		).toThrow();
+		const leaked = fs
+			.readdirSync(os.tmpdir())
+			.filter(
+				(entry) => entry.startsWith("markdownify-") && !before.has(entry),
+			);
+		expect(leaked).toEqual([]);
 	});
 });
 
@@ -111,12 +132,16 @@ describe("createLiveMarkitdown with repo sample-data (D16, I3)", () => {
 		const scriptPath = path.join(tmpDir, "fake-markitdown.sh");
 		fs.writeFileSync(
 			scriptPath,
-			"#!/bin/sh\necho 'Unsupported file format' >&2\nexit 1\n",
+			"#!/bin/sh\nprintf 'Traceback line 1\\nUnsupported file format\\n' >&2\nexit 1\n",
 			{ mode: 0o755 },
 		);
+		const emptyStderrScript = path.join(tmpDir, "silent-fail.sh");
+		fs.writeFileSync(emptyStderrScript, "#!/bin/sh\nexit 2\n", {
+			mode: 0o755,
+		});
 		const saved = process.env.MARKITDOWN_PATH;
-		process.env.MARKITDOWN_PATH = scriptPath;
 		try {
+			process.env.MARKITDOWN_PATH = scriptPath;
 			const liveMarkitdown = createLiveMarkitdown(projectRoot);
 			const res = await liveMarkitdown.convert(
 				path.join(sampleDataDir, "test.pdf"),
@@ -124,7 +149,20 @@ describe("createLiveMarkitdown with repo sample-data (D16, I3)", () => {
 			);
 			expect(res).toEqual({
 				ok: false,
-				error: { kind: "failed", reason: "Unsupported file format" },
+				error: {
+					kind: "failed",
+					reason: "Traceback line 1 Unsupported file format",
+				},
+			});
+
+			process.env.MARKITDOWN_PATH = emptyStderrScript;
+			const silentRes = await liveMarkitdown.convert(
+				path.join(sampleDataDir, "test.pdf"),
+				5_000,
+			);
+			expect(silentRes).toEqual({
+				ok: false,
+				error: { kind: "failed", reason: "markitdown exited with code 2" },
 			});
 		} finally {
 			if (saved === undefined) delete process.env.MARKITDOWN_PATH;

@@ -108,8 +108,9 @@ export function createServer(options: CreateServerOptions = {}) {
 			return formatStructuredToolResult(result.value);
 		} catch (e) {
 			if (e instanceof Error) {
+				const message = e.message.replace(/\s*\r?\n+\s*/g, " ").trim();
 				return {
-					content: [{ type: "text", text: `Error: ${e.message}` }],
+					content: [{ type: "text", text: `Error: ${message}` }],
 					isError: true,
 				};
 			}

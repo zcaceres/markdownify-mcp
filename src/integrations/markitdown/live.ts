@@ -1,8 +1,8 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
+	formatSubprocessFailure,
 	getErrorCode,
-	getProcessStderr,
 	isProcessTimeoutError,
 	MARKITDOWN_MAX_BUFFER_BYTES,
 } from "../../shared/process.js";
@@ -45,11 +45,10 @@ export const createLiveMarkitdown = (projectRoot: string): LiveMarkitdown => {
 				if (isProcessTimeoutError(error)) {
 					return err({ kind: "timeout", timeoutMs });
 				}
-				const stderr = getProcessStderr(error)?.trim();
-				const reason =
-					stderr ||
-					(error instanceof Error ? error.message : "Unknown markitdown error");
-				return err({ kind: "failed", reason });
+				return err({
+					kind: "failed",
+					reason: formatSubprocessFailure(error, "markitdown"),
+				});
 			}
 		},
 	};
