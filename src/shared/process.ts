@@ -25,3 +25,27 @@ export const isProcessTimeoutError = (error: unknown): boolean =>
 
 export const getProcessStderr = (error: unknown): string | undefined =>
 	getStringProp(error, "stderr");
+
+const getExitCode = (error: unknown): number | undefined => {
+	if (typeof error !== "object" || error === null || !("code" in error)) {
+		return undefined;
+	}
+	const code = Reflect.get(error, "code");
+	return typeof code === "number" ? code : undefined;
+};
+
+/** Format a subprocess non-zero exit as a single concise line without leaking raw execFile commands (D8). */
+export const formatSubprocessFailure = (
+	error: unknown,
+	toolName: string,
+): string => {
+	const stderr = getProcessStderr(error)
+		?.replace(/\s*\r?\n+\s*/g, " ")
+		.trim();
+	if (stderr) return stderr;
+	const exitCode = getExitCode(error);
+	if (exitCode !== undefined) {
+		return `${toolName} exited with code ${exitCode}`;
+	}
+	return `${toolName} failed`;
+};

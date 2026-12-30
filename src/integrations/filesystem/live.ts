@@ -67,7 +67,12 @@ export const stageRealTempFile = (
 		cleanupDir,
 		`markdown_output_${randomUUID()}.${extension}`,
 	);
-	fs.writeFileSync(filePath, content, { flag: "wx" });
+	try {
+		fs.writeFileSync(filePath, content, { flag: "wx" });
+	} catch (error) {
+		fs.rmSync(cleanupDir, { recursive: true, force: true });
+		throw error;
+	}
 	return { path: filePath, cleanupDir };
 };
 

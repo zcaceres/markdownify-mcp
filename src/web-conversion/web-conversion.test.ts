@@ -376,6 +376,12 @@ describe("validateWebUrl (WU-2, D14, I1)", () => {
 		expect(await validateWebUrl("https://93.184.216.34/doc", spyDns)).toEqual(
 			ok(WebUrl("https://93.184.216.34/doc")),
 		);
+		expect(
+			await validateWebUrl(
+				"https://[2606:2800:220:1:248:1893:25c8:1946]/",
+				spyDns,
+			),
+		).toEqual(ok(WebUrl("https://[2606:2800:220:1:248:1893:25c8:1946]/")));
 		expect(dnsCalled).toBe(false);
 	});
 
@@ -516,7 +522,7 @@ describe("checkConvertedOutput (WU-12, D8, D51)", () => {
 	});
 });
 
-describe("convertWebUrl Slice 03 routing & output validation (WU-8, WU-9, WU-12)", () => {
+describe("convertWebUrl routing & output validation (WU-8, WU-9, WU-12)", () => {
 	test("passes Content-Type inferred extension to stageTempFile", async () => {
 		let stagedExt = "";
 		const cleanedUp: string[] = [];
@@ -668,7 +674,7 @@ describe("parseWebLimits (WU-6, WU-13, D7)", () => {
 	});
 });
 
-describe("convertWebUrl Slice 04 timeouts and size limits (WU-6, WU-13, D7, I4)", () => {
+describe("convertWebUrl timeouts and size limits (WU-6, WU-13, D7, I4)", () => {
 	test("returns timeout error when fetch times out without staging", async () => {
 		let staged = false;
 		const result = await convertWebUrl(

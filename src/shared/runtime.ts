@@ -26,9 +26,13 @@ export function resolveMarkitdownPath(projectRoot: string): string {
 	return "markitdown";
 }
 
-export function resolveRepomixPath(projectRoot: string): string {
+export function resolveRepomixPath(
+	projectRoot: string,
+	platform: NodeJS.Platform = process.platform,
+): string {
 	if (process.env.REPOMIX_PATH) return process.env.REPOMIX_PATH;
-	const local = path.join(projectRoot, "node_modules", ".bin", "repomix");
+	const binName = platform === "win32" ? "repomix.cmd" : "repomix";
+	const local = path.join(projectRoot, "node_modules", ".bin", binName);
 	if (fs.existsSync(local)) return local;
 	return "repomix";
 }

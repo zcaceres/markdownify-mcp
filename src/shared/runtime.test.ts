@@ -31,9 +31,27 @@ describe("expandHome", () => {
 
 describe("ip & hostname SSRF helpers (I1)", () => {
 	test("classifies private/reserved and public IPs accurately", () => {
-		expect(isPrivateOrReservedIp("127.0.0.1")).toBe(true);
-		expect(isPrivateOrReservedIp("::ffff:7f00:1")).toBe(true);
-		expect(isPrivateOrReservedIp("fe80::1%eth0")).toBe(true);
+		for (const privateIp of [
+			"0.0.0.0",
+			"10.0.0.1",
+			"100.64.0.1",
+			"127.0.0.1",
+			"169.254.169.254",
+			"172.16.0.1",
+			"192.168.1.1",
+			"224.0.0.1",
+			"::",
+			"::1",
+			"::ffff:7f00:1",
+			"::ffff:a9fe:a9fe",
+			"0:0:0:0:0:ffff:7f00:1",
+			"64:ff9b::127.0.0.1",
+			"fc00::1",
+			"fe80::1%eth0",
+			"ff02::1",
+		]) {
+			expect(isPrivateOrReservedIp(privateIp)).toBe(true);
+		}
 		expect(isPrivateOrReservedIp("93.184.216.34")).toBe(false);
 		expect(isPrivateOrReservedIp("2606:2800:220:1:248:1893:25c8:1946")).toBe(
 			false,
@@ -86,6 +104,11 @@ describe("realpathOrAncestor & isWithinDirectory (I2)", () => {
 			expect(
 				isWithinDirectory(realpathOrAncestor(validFile), allowedReal),
 			).toBe(true);
+			expect(isWithinDirectory(allowedReal, allowedReal)).toBe(true);
+			expect(
+				isWithinDirectory(path.join(allowedReal, "..foo.md"), allowedReal),
+			).toBe(true);
+			expect(isWithinDirectory("/etc/passwd", "/")).toBe(true);
 		} finally {
 			fs.rmSync(tmp, { recursive: true, force: true });
 		}
@@ -125,14 +148,22 @@ describe("resolveMarkitdownPath & resolveRepomixPath", () => {
 		}
 	});
 
-	test("honors REPOMIX_PATH and PATH fallback", () => {
+	test("honors REPOMIX_PATH, bundled bin (including win32 .cmd), and PATH fallback (D4)", () => {
 		process.env.REPOMIX_PATH = "/opt/repomix/bin/repomix";
 		expect(resolveRepomixPath("/anywhere")).toBe("/opt/repomix/bin/repomix");
 
 		delete process.env.REPOMIX_PATH;
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mdfy-repomix-"));
 		try {
-			expect(resolveRepomixPath(tmp)).toBe("repomix");
+			expect(resolveRepomixPath(tmp, "linux")).toBe("repomix");
+			const binDir = path.join(tmp, "node_modules", ".bin");
+			fs.mkdirSync(binDir, { recursive: true });
+			const unixBin = path.join(binDir, "repomix");
+			const winBin = path.join(binDir, "repomix.cmd");
+			fs.writeFileSync(unixBin, "");
+			fs.writeFileSync(winBin, "");
+			expect(resolveRepomixPath(tmp, "linux")).toBe(unixBin);
+			expect(resolveRepomixPath(tmp, "win32")).toBe(winBin);
 		} finally {
 			fs.rmSync(tmp, { recursive: true, force: true });
 		}
