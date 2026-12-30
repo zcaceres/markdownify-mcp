@@ -1,13 +1,7 @@
+import type { ResolveHost } from "../shared/ip.js";
 import type { Result } from "../shared/types.js";
 
-export type ResolvedAddress = {
-	readonly address: string;
-	readonly family: number;
-};
-
-export type ResolveHost = (
-	hostname: string,
-) => Promise<Result<readonly ResolvedAddress[], string>>;
+export type { ResolvedAddress, ResolveHost } from "../shared/ip.js";
 
 export type RepomixOutput = {
 	readonly stdout: string;

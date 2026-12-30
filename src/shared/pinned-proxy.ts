@@ -1,13 +1,10 @@
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
-import net, { type AddressInfo, isIP } from "node:net";
-import {
-	isBlockedHostname,
-	isPrivateOrReservedIp,
-	normalizeHostname,
-} from "./ip.js";
+import net, { type AddressInfo } from "node:net";
+import { normalizeHostname, resolvePublicHost } from "./ip.js";
 import type { PinnedAddress } from "./pinned-http.js";
+import { err, ok } from "./types.js";
 
 export type ProxyHostResolver = (
 	hostname: string,
@@ -83,50 +80,47 @@ const resolveAndValidateHost = async (
 	rawHost: string,
 	resolver: ProxyHostResolver,
 ): Promise<ResolvedTarget> => {
-	const hostname = normalizeHostname(rawHost);
-	if (isBlockedHostname(hostname) || isPrivateOrReservedIp(hostname)) {
-		return {
-			ok: false,
-			status: 403,
-			reason: `Blocked private or disallowed host "${hostname}"`,
-		};
-	}
+	const resolved = await resolvePublicHost(rawHost, async (hostname) => {
+		try {
+			const addresses = await resolver(hostname);
+			return ok(addresses ?? []);
+		} catch {
+			return err(`Could not resolve host "${hostname}"`);
+		}
+	});
 
-	const ipFamily = isIP(hostname);
-	if (ipFamily !== 0) {
-		return { ok: true, target: { address: hostname, family: ipFamily } };
-	}
-
-	let addresses: readonly PinnedAddress[];
-	try {
-		addresses = await resolver(hostname);
-	} catch {
-		return {
-			ok: false,
-			status: 502,
-			reason: `Could not resolve host "${hostname}"`,
-		};
-	}
-
-	if (!addresses || addresses.length === 0) {
-		return {
-			ok: false,
-			status: 502,
-			reason: `Could not resolve host "${hostname}"`,
-		};
-	}
-
-	for (const entry of addresses) {
-		if (isPrivateOrReservedIp(entry.address)) {
+	if (!resolved.ok) {
+		const { kind, hostname } = resolved.error;
+		if (kind === "blocked-host") {
+			return {
+				ok: false,
+				status: 403,
+				reason: `Blocked private or disallowed host "${hostname}"`,
+			};
+		}
+		if (kind === "blocked-ip") {
 			return {
 				ok: false,
 				status: 403,
 				reason: `Blocked private IP resolved for "${hostname}"`,
 			};
 		}
+		return {
+			ok: false,
+			status: 502,
+			reason: `Could not resolve host "${hostname}"`,
+		};
 	}
 
-	return { ok: true, target: addresses[0] };
+	const target = resolved.value[0];
+	if (!target) {
+		return {
+			ok: false,
+			status: 502,
+			reason: `Could not resolve host "${normalizeHostname(rawHost)}"`,
+		};
+	}
+	return { ok: true, target };
 };
 
 /**

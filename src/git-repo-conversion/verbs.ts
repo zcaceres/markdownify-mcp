@@ -1,9 +1,9 @@
-import { isIP } from "node:net";
 import { isValidRemoteValue } from "repomix";
 import {
 	isBlockedHostname,
 	isPrivateOrReservedIp,
 	normalizeHostname,
+	resolvePublicHost,
 } from "../shared/ip.js";
 import { parseIntEnv } from "../shared/limits.js";
 import { err, ok, type Result } from "../shared/types.js";
@@ -184,22 +184,14 @@ export const validateRepoDestination = async (
 		return ok(undefined);
 	}
 	const parsed = new URL(repoUrl);
-	const hostname = normalizeHostname(parsed.hostname);
-	if (isIP(hostname) !== 0) {
-		if (isPrivateOrReservedIp(hostname)) {
-			return err(`Fetching ${repoUrl} is potentially dangerous, aborting.`);
+	const resolved = await resolvePublicHost(parsed.hostname, resolveHost);
+	if (!resolved.ok) {
+		if (resolved.error.kind === "dns-failed") {
+			return err(
+				`Could not resolve host "${resolved.error.hostname}" for ${repoUrl}.`,
+			);
 		}
-		return ok(undefined);
-	}
-
-	const resolved = await resolveHost(hostname);
-	if (!resolved.ok || resolved.value.length === 0) {
-		return err(`Could not resolve host "${hostname}" for ${repoUrl}.`);
-	}
-	for (const { address } of resolved.value) {
-		if (isPrivateOrReservedIp(address)) {
-			return err(`Fetching ${repoUrl} is potentially dangerous, aborting.`);
-		}
+		return err(`Fetching ${repoUrl} is potentially dangerous, aborting.`);
 	}
 	return ok(undefined);
 };

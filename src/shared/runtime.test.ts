@@ -6,6 +6,7 @@ import {
 	isBlockedHostname,
 	isPrivateOrReservedIp,
 	normalizeHostname,
+	resolvePublicHost,
 } from "./ip.js";
 import { isWithinDirectory } from "./local-access.js";
 import {
@@ -14,6 +15,7 @@ import {
 	resolveMarkitdownPath,
 	resolveRepomixPath,
 } from "./runtime.js";
+import { err, ok } from "./types.js";
 
 describe("expandHome", () => {
 	test("expands ~/path, ~\\path, and lone ~ to home directory (D17)", () => {
@@ -72,6 +74,56 @@ describe("ip & hostname SSRF helpers (I1)", () => {
 			expect(isBlockedHostname(host)).toBe(true);
 		}
 		expect(isBlockedHostname("example.com")).toBe(false);
+	});
+
+	test("resolvePublicHost rejects blocked hosts, private IPs, and DNS failures while passing public literals and records (I1, D14)", async () => {
+		let dnsCalls = 0;
+		const stubDns = async (hostname: string) => {
+			dnsCalls += 1;
+			if (hostname === "public.example") {
+				return ok([{ address: "93.184.216.34", family: 4 }]);
+			}
+			if (hostname === "rebind.example") {
+				return ok([
+					{ address: "93.184.216.34", family: 4 },
+					{ address: "10.0.0.1", family: 4 },
+				]);
+			}
+			if (hostname === "empty.example") {
+				return ok([]);
+			}
+			return err("ENOTFOUND");
+		};
+
+		expect(await resolvePublicHost("LOCALHOST.", stubDns)).toEqual(
+			err({ kind: "blocked-host", hostname: "localhost" }),
+		);
+		expect(await resolvePublicHost("[::1]", stubDns)).toEqual(
+			err({ kind: "blocked-host", hostname: "::1" }),
+		);
+		expect(await resolvePublicHost("93.184.216.34", stubDns)).toEqual(
+			ok([{ address: "93.184.216.34", family: 4 }]),
+		);
+		expect(
+			await resolvePublicHost("[2606:2800:220:1:248:1893:25c8:1946]", stubDns),
+		).toEqual(
+			ok([{ address: "2606:2800:220:1:248:1893:25c8:1946", family: 6 }]),
+		);
+		expect(dnsCalls).toBe(0);
+
+		expect(await resolvePublicHost("public.example.", stubDns)).toEqual(
+			ok([{ address: "93.184.216.34", family: 4 }]),
+		);
+		expect(await resolvePublicHost("rebind.example", stubDns)).toEqual(
+			err({ kind: "blocked-ip", hostname: "rebind.example" }),
+		);
+		expect(await resolvePublicHost("empty.example", stubDns)).toEqual(
+			err({ kind: "dns-failed", hostname: "empty.example" }),
+		);
+		expect(await resolvePublicHost("missing.example", stubDns)).toEqual(
+			err({ kind: "dns-failed", hostname: "missing.example" }),
+		);
+		expect(dnsCalls).toBe(4);
 	});
 });
 

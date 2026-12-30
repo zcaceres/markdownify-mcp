@@ -1,9 +1,4 @@
-import { isIP } from "node:net";
-import {
-	isBlockedHostname,
-	isPrivateOrReservedIp,
-	normalizeHostname,
-} from "../shared/ip.js";
+import { resolvePublicHost } from "../shared/ip.js";
 import { parseIntEnv } from "../shared/limits.js";
 import { formatMarkitdownError } from "../shared/markitdown.js";
 import { err, ok, type Result } from "../shared/types.js";
@@ -173,28 +168,14 @@ export const resolveWebUrlDestination = async (
 		return err("Only http: and https: schemes are allowed.");
 	}
 
-	const hostname = normalizeHostname(parsed.hostname);
-	if (isBlockedHostname(hostname) || isPrivateOrReservedIp(hostname)) {
-		return err(`Fetching ${url} is potentially dangerous, aborting.`);
-	}
-
-	const ipFamily = isIP(hostname);
-	if (ipFamily !== 0) {
-		return ok({
-			url: WebUrl(url),
-			addresses: [{ address: hostname, family: ipFamily }],
-		});
-	}
-
-	const resolved = await resolveHost(hostname);
-	if (!resolved.ok || resolved.value.length === 0) {
-		return err(`Could not resolve host "${hostname}" for ${url}.`);
-	}
-
-	for (const { address } of resolved.value) {
-		if (isPrivateOrReservedIp(address)) {
-			return err(`Fetching ${url} is potentially dangerous, aborting.`);
+	const resolved = await resolvePublicHost(parsed.hostname, resolveHost);
+	if (!resolved.ok) {
+		if (resolved.error.kind === "dns-failed") {
+			return err(
+				`Could not resolve host "${resolved.error.hostname}" for ${url}.`,
+			);
 		}
+		return err(`Fetching ${url} is potentially dangerous, aborting.`);
 	}
 
 	return ok({ url: WebUrl(url), addresses: resolved.value });
