@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { RunRepomix } from "./git-repo-conversion/ports.js";
 import {
 	convertGitRepo,
 	parseGitRepoLimits,
@@ -15,11 +16,24 @@ import {
 	resolveFileAccessPolicy,
 	validateLocalFileRequest,
 } from "./local-file-conversion/verbs.js";
+import type { ReadTextFile } from "./markdown-retrieval/ports.js";
 import {
 	retrieveMarkdownFile,
 	validateMarkdownRetrievalRequest,
 } from "./markdown-retrieval/verbs.js";
+import type {
+	ExpandHome,
+	ResolveRealpath,
+	StatFile,
+} from "./shared/local-access.js";
+import type { ConvertWithMarkitdown } from "./shared/markitdown.js";
 import type { Result } from "./shared/types.js";
+import type {
+	CleanupTempFile,
+	FetchWebUrl,
+	ResolveHost,
+	StageTempFile,
+} from "./web-conversion/ports.js";
 import {
 	convertWebUrl,
 	parseWebLimits,
@@ -40,6 +54,28 @@ export type LiveFileAccessOptions = {
 	readonly env?: Readonly<Record<string, string | undefined>>;
 	readonly transport?: "stdio" | "http";
 	readonly allowUnrestrictedPaths?: boolean;
+	readonly pathDelimiter?: string;
+};
+
+export type DomainRuntimeAdapters = {
+	readonly network: {
+		readonly resolveHost: ResolveHost;
+		readonly fetchWebUrl: FetchWebUrl;
+	};
+	readonly filesystem: {
+		readonly stageTempFile: StageTempFile;
+		readonly cleanupTempFile: CleanupTempFile;
+		readonly expandHome: ExpandHome;
+		readonly resolveRealpath: ResolveRealpath;
+		readonly statFile: StatFile;
+		readonly readTextFile: ReadTextFile;
+	};
+	readonly markitdown: {
+		readonly convert: ConvertWithMarkitdown;
+	};
+	readonly repomix: {
+		readonly run: RunRepomix;
+	};
 };
 
 export type LiveRuntime = {
@@ -47,32 +83,41 @@ export type LiveRuntime = {
 		tool: string,
 		url: unknown,
 		env?: Readonly<Record<string, string | undefined>>,
-	) => Promise<Result<LiveMarkdownResult, string>>;
+	) => Promise<Result<{ readonly text: string }, string>>;
 	readonly convertLocalFile: (
 		tool: string,
 		filePath: unknown,
 		options?: LiveFileAccessOptions,
-	) => Promise<Result<LiveMarkdownResult, string>>;
+	) => Promise<Result<{ readonly text: string }, string>>;
 	readonly convertGitRepo: (
 		repoUrl: unknown,
 		branch: unknown,
 		compress: unknown,
 		env?: Readonly<Record<string, string | undefined>>,
-	) => Promise<Result<LiveMarkdownResult, string>>;
+	) => Promise<Result<{ readonly text: string }, string>>;
 	readonly retrieveMarkdown: (
 		filePath: unknown,
 		options?: LiveFileAccessOptions,
-	) => Promise<Result<LiveMarkdownResult, string>>;
+	) => Promise<
+		Result<{ readonly path: string; readonly text: string }, string>
+	>;
 };
 
-/** Production composition root wiring bounded contexts directly to live adapters (D65). */
-export const createLiveRuntime = (
-	projectRoot: string = DEFAULT_PROJECT_ROOT,
+const policyOptions = (options: LiveFileAccessOptions) => ({
+	...(options.transport !== undefined ? { transport: options.transport } : {}),
+	...(options.allowUnrestrictedPaths !== undefined
+		? { allowUnrestrictedPaths: options.allowUnrestrictedPaths }
+		: {}),
+	...(options.pathDelimiter !== undefined
+		? { delimiter: options.pathDelimiter }
+		: {}),
+});
+
+/** Composition root wiring all four bounded contexts to live or mock adapters (D65). */
+export const createDomainRuntime = (
+	adapters: DomainRuntimeAdapters,
 ): LiveRuntime => {
-	const network = createLiveNetwork();
-	const filesystem = createLiveFilesystem();
-	const markitdown = createLiveMarkitdown(projectRoot);
-	const repomix = createLiveRepomix(projectRoot);
+	const { network, filesystem, markitdown, repomix } = adapters;
 
 	return {
 		convertWeb: async (tool, url, env = process.env) => {
@@ -97,14 +142,11 @@ export const createLiveRuntime = (
 			const env = options.env ?? process.env;
 			const validated = validateLocalFileRequest(tool, filePath);
 			if (!validated.ok) return validated;
-			const policy = resolveFileAccessPolicy(env, filesystem.expandHome, {
-				...(options.transport !== undefined
-					? { transport: options.transport }
-					: {}),
-				...(options.allowUnrestrictedPaths !== undefined
-					? { allowUnrestrictedPaths: options.allowUnrestrictedPaths }
-					: {}),
-			});
+			const policy = resolveFileAccessPolicy(
+				env,
+				filesystem.expandHome,
+				policyOptions(options),
+			);
 			if (!policy.ok) return policy;
 			const limits = parseLocalFileLimits(env);
 			if (!limits.ok) return limits;
@@ -119,6 +161,9 @@ export const createLiveRuntime = (
 				{
 					accessPolicy: policy.value,
 					markitdownTimeoutMs: limits.value.markitdownTimeoutMs,
+					...(options.pathDelimiter !== undefined
+						? { pathDelimiter: options.pathDelimiter }
+						: {}),
 				},
 			);
 		},
@@ -142,14 +187,11 @@ export const createLiveRuntime = (
 			const env = options.env ?? process.env;
 			const validated = validateMarkdownRetrievalRequest(filePath);
 			if (!validated.ok) return validated;
-			const policy = resolveFileAccessPolicy(env, filesystem.expandHome, {
-				...(options.transport !== undefined
-					? { transport: options.transport }
-					: {}),
-				...(options.allowUnrestrictedPaths !== undefined
-					? { allowUnrestrictedPaths: options.allowUnrestrictedPaths }
-					: {}),
-			});
+			const policy = resolveFileAccessPolicy(
+				env,
+				filesystem.expandHome,
+				policyOptions(options),
+			);
 			if (!policy.ok) return policy;
 			return retrieveMarkdownFile(
 				validated.value,
@@ -159,8 +201,24 @@ export const createLiveRuntime = (
 					statFile: filesystem.statFile,
 					readTextFile: filesystem.readTextFile,
 				},
-				{ accessPolicy: policy.value },
+				{
+					accessPolicy: policy.value,
+					...(options.pathDelimiter !== undefined
+						? { pathDelimiter: options.pathDelimiter }
+						: {}),
+				},
 			);
 		},
 	};
 };
+
+/** Production composition root wiring bounded contexts directly to live adapters (D65). */
+export const createLiveRuntime = (
+	projectRoot: string = DEFAULT_PROJECT_ROOT,
+): LiveRuntime =>
+	createDomainRuntime({
+		network: createLiveNetwork(),
+		filesystem: createLiveFilesystem(),
+		markitdown: createLiveMarkitdown(projectRoot),
+		repomix: createLiveRepomix(projectRoot),
+	});

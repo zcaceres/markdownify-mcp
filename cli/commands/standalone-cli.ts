@@ -26,23 +26,12 @@ export const cli: Command = {
 			version,
 			cwd,
 			env: world.env,
-			convertWeb: async (url) => {
-				const converted = await executeWorldWebConversion(
-					world,
-					"convert-web-url",
-					url,
-				);
-				return converted.ok ? ok({ text: converted.value.text }) : converted;
-			},
-			convertFile: async (filePath) => {
-				const converted = await executeWorldLocalFileConversion(
-					world,
-					"convert-local-file",
-					filePath,
-					{ transport: "stdio" },
-				);
-				return converted.ok ? ok({ text: converted.value.text }) : converted;
-			},
+			convertWeb: (url) =>
+				executeWorldWebConversion(world, "convert-web-url", url),
+			convertFile: (filePath) =>
+				executeWorldLocalFileConversion(world, "convert-local-file", filePath, {
+					transport: "stdio",
+				}),
 			convertRepo: (repoUrl, branch, compress) =>
 				executeWorldGitRepoConversion(world, repoUrl, branch, compress),
 			readMarkdown: (filePath) =>

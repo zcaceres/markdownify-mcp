@@ -55,13 +55,13 @@ export const convert: Command = {
 		if ((LOCAL_FILE_TOOLS as readonly string[]).includes(tool)) {
 			const result = await executeWorldLocalFileConversion(world, tool, target);
 			if (!result.ok) return err(result.error);
-			return ok(formatOutput(result.value.tool, result.value.text));
+			return ok(formatOutput(tool, result.value.text));
 		}
 
 		if ((WEB_URL_TOOLS as readonly string[]).includes(tool)) {
 			const result = await executeWorldWebConversion(world, tool, target);
 			if (!result.ok) return err(result.error);
-			return ok(formatOutput(result.value.tool, result.value.text));
+			return ok(formatOutput(tool, result.value.text));
 		}
 
 		return err(`Unknown conversion tool "${tool}"`);
